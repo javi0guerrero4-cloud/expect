@@ -1,5 +1,5 @@
 declare const __VERSION__: string;
-export const VERSION: string = __VERSION__;
+export const VERSION: string = typeof __VERSION__ === "string" ? __VERSION__ : "0.0.0";
 
 export const TESTING_TOOL_TEXT_CHAR_LIMIT = 100;
 export const TESTING_TIMER_UPDATE_INTERVAL_MS = 1000;
@@ -20,9 +20,6 @@ export const CLICK_SUPPORT_ENABLED =
   process.env.SUPPORT_CLICK === "true" || process.env.SUPPORT_CLICK === "1";
 
 export const CONTEXT_PICKER_VISIBLE_COUNT = 8;
-
-export const TEST_FILE_CONTENT_SIZE_LIMIT_BYTES = 256 * 1024;
-export const TEST_FILE_SCAN_LIMIT = 50;
 
 export const AUDIT_LINT_KEYWORDS = ["lint", "check", "format", "typecheck", "type-check"];
 export const AUDIT_SCRIPT_TIMEOUT_MS = 120_000;

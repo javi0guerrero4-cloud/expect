@@ -18,3 +18,4 @@ export const parseAriaLine = (line: string): Option.Option<ParsedAriaLine> => {
   const name = match[2]?.replace(/\\(.)/g, "$1") ?? "";
   return Option.some({ role, name });
 };
+

@@ -1,17 +1,44 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vite-plus/test";
-import { execSync } from "node:child_process";
-import { detectPackageManager, runInit } from "../src/commands/init";
+import { EventEmitter } from "node:events";
+import { spawn } from "node:child_process";
+import { runInit } from "../src/commands/init";
+import { detectPackageManager } from "../src/commands/init-utils";
 
 const succeedSpy = vi.fn();
 const failSpy = vi.fn();
 const mockDetectAvailableAgents = vi.fn();
+const mockRunAddSkill = vi.fn().mockResolvedValue(undefined);
+const mockRunAddGithubAction = vi.fn().mockResolvedValue(undefined);
+const spawnExitCodes = new Map<string, number>();
+const spawnErrorCommands = new Set<string>();
 
-vi.mock("node:child_process", () => ({
-  execSync: vi.fn(),
-}));
+vi.mock("node:child_process", async () => {
+  const spawnMock = vi.fn((command: string) => {
+    const child = new EventEmitter();
+    queueMicrotask(() => {
+      if (spawnErrorCommands.has(command)) {
+        child.emit("error", new Error(`spawn failed: ${command}`));
+        return;
+      }
+      child.emit("close", spawnExitCodes.get(command) ?? 0);
+    });
+    return child;
+  });
+  return {
+    spawn: spawnMock,
+  };
+});
 
 vi.mock("@expect/agent", () => ({
   detectAvailableAgents: (...args: unknown[]) => mockDetectAvailableAgents(...args),
+}));
+
+vi.mock("../src/commands/add-skill", () => ({
+  runAddSkill: (...args: unknown[]) => mockRunAddSkill(...args),
+}));
+
+vi.mock("../src/commands/add-github-action", () => ({
+  runAddGithubAction: (...args: unknown[]) => mockRunAddGithubAction(...args),
 }));
 
 vi.mock("../src/utils/spinner", () => ({
@@ -27,7 +54,7 @@ vi.mock("../src/utils/prompts", () => ({
   prompts: vi.fn().mockResolvedValue({ installSkill: false }),
 }));
 
-const mockedExecSync = vi.mocked(execSync);
+const mockedSpawn = vi.mocked(spawn);
 
 describe("init", () => {
   describe("detectPackageManager", () => {
@@ -88,8 +115,9 @@ describe("init", () => {
       delete process.env.VITE_PLUS_CLI_BIN;
       delete process.env.npm_config_user_agent;
       vi.clearAllMocks();
+      spawnExitCodes.clear();
+      spawnErrorCommands.clear();
       mockDetectAvailableAgents.mockReturnValue(["claude"]);
-      mockedExecSync.mockReturnValue(Buffer.from(""));
     });
 
     afterEach(() => {
@@ -117,7 +145,9 @@ describe("init", () => {
 
       await runInit({ yes: true });
 
-      const installCall = mockedExecSync.mock.calls.find((call) => String(call[0]).includes("-g"));
+      const installCall = mockedSpawn.mock.calls.find((call) =>
+        String(call[0]).includes("expect-cli@latest"),
+      );
       expect(installCall).toBeDefined();
       expect(String(installCall![0])).toMatch(/^pnpm /);
     });
@@ -127,30 +157,23 @@ describe("init", () => {
 
       await runInit({ yes: true });
 
-      const installCall = mockedExecSync.mock.calls.find((call) => String(call[0]).includes("-g"));
+      const installCall = mockedSpawn.mock.calls.find((call) =>
+        String(call[0]).includes("expect-cli@latest"),
+      );
       expect(installCall).toBeDefined();
       expect(String(installCall![0])).toMatch(/^vp /);
     });
 
     it("continues to skill install even when global install fails", async () => {
-      mockedExecSync.mockImplementation((command) => {
-        const cmd = String(command);
-        if (cmd.includes("-g")) throw new Error("install failed");
-        return Buffer.from("");
-      });
+      spawnExitCodes.set("npm install -g expect-cli@latest", 1);
 
       await runInit({ yes: true });
 
-      const skillCall = mockedExecSync.mock.calls.find((call) =>
-        String(call[0]).includes("skills add"),
-      );
-      expect(skillCall).toBeDefined();
+      expect(mockRunAddSkill).toHaveBeenCalled();
     });
 
     it("shows spinner fail when install throws", async () => {
-      mockedExecSync.mockImplementation(() => {
-        throw new Error("install failed");
-      });
+      spawnErrorCommands.add("npm install -g expect-cli@latest");
 
       await runInit({ yes: true });
 
