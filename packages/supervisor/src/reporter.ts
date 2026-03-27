@@ -21,7 +21,7 @@ export class Reporter extends ServiceMap.Service<Reporter>()("@supervisor/Report
             event.toolName.endsWith("__screenshot") &&
             !event.isError,
         )
-        .map((event) => (event._tag === "ToolResult" ? event.result : ""))
+        .map((event) => event.result)
         .filter(Boolean);
 
       return new TestReport({

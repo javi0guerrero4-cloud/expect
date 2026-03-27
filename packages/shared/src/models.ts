@@ -955,7 +955,7 @@ export class ExecutedTestPlan extends TestPlan.extend<ExecutedTestPlan>(
 
   get lastToolCallDisplayText(): string | undefined {
     const lastToolCall = this.events.findLast((event) => event._tag === "ToolCall");
-    if (!lastToolCall || lastToolCall._tag !== "ToolCall") return undefined;
+    if (!lastToolCall) return undefined;
     return lastToolCall.displayText;
   }
 }
@@ -966,7 +966,6 @@ export class TestReport extends ExecutedTestPlan.extend<TestReport>("@supervisor
   pullRequest: Schema.Option(Schema.suspend(() => PullRequest)),
   testCoverageReport: Schema.Option(TestCoverageReport),
 }) {
-  /** @todo(rasmus): UNUSED */
   get stepStatuses(): ReadonlyMap<
     StepId,
     { status: "passed" | "failed" | "skipped" | "not-run"; summary: string }
