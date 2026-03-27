@@ -163,14 +163,12 @@ export const startReplayProxy = Effect.fn("startReplayProxy")(function* (
           Host: replayHostParsed.host,
         },
       });
-    } catch (error) {
-      console.error(`[replay-proxy] Failed to proxy ${requestPath} to ${upstreamUrl}:`, error);
+    } catch {
       return context.text(`Bad Gateway: could not reach ${replayHostParsed.host}`, 502);
     }
   });
 
-  app.onError((error, context) => {
-    console.error("[replay-proxy] Unhandled error:", error);
+  app.onError((_error, context) => {
     return context.text("Internal Server Error", 500);
   });
 
