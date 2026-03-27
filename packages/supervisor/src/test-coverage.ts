@@ -31,6 +31,7 @@ export const isTestFile = (filePath: string): boolean => {
   if (TEST_DIRECTORY_PATTERN.test(filePath) && SOURCE_EXTENSION_PATTERN.test(filePath)) return true;
   return false;
 };
+const isTestPath = isTestFile;
 
 const extractImportSpecifiers = (content: string): string[] => {
   const specifiers: string[] = [];
@@ -186,7 +187,7 @@ const buildImportGraph = (
 
 const findTestFiles = (allFiles: readonly string[]): readonly string[] =>
   allFiles
-    .filter((filePath) => !isInSkippedDirectory(filePath) && isTestFile(filePath))
+    .filter((filePath) => !isInSkippedDirectory(filePath) && isTestPath(filePath))
     .slice(0, TEST_FILE_SCAN_LIMIT);
 
 export class TestCoverage extends ServiceMap.Service<TestCoverage>()("@supervisor/TestCoverage", {
@@ -217,7 +218,7 @@ export class TestCoverage extends ServiceMap.Service<TestCoverage>()("@superviso
 
       const sourceFiles = changedFiles.filter(
         (file) =>
-          SOURCE_EXTENSION_PATTERN.test(file.path) && !isTestFile(file.path) && file.status !== "D",
+          SOURCE_EXTENSION_PATTERN.test(file.path) && !isTestPath(file.path) && file.status !== "D",
       );
 
       const entries = sourceFiles.map((file) => {
