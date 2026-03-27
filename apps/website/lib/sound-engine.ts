@@ -24,13 +24,3 @@ export async function decodeAudioData(dataUri: string): Promise<AudioBuffer> {
   bufferCache.set(dataUri, audioBuffer);
   return audioBuffer;
 }
-
-export interface PlaySoundOptions {
-  volume?: number;
-  playbackRate?: number;
-  onEnd?: () => void;
-}
-
-export interface SoundPlayback {
-  stop: () => void;
-}
