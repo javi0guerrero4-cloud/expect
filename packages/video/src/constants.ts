@@ -20,27 +20,8 @@ export const CHAR_FRAMES = 2;
 export const CURSOR_BLINK_FRAMES = 16;
 export const TYPING_INITIAL_DELAY_FRAMES = 15;
 
-export const ERROR_LOG_FONT_SIZE_PX = 75;
-export const ERROR_LOG_ICON_SIZE_PX = 200;
-export const ERROR_LOG_ICON_LEFT_PX = 120;
-export const ERROR_LOG_TEXT_LEFT_PX = 300;
-export const ERROR_LOG_TOP_START_PX = 110;
-export const ERROR_LOG_ITEM_SPACING_PX = 176;
-export const ERROR_LOG_INITIAL_DELAY_FRAMES = 5;
-export const ERROR_LOG_APPEAR_FRAMES = 8;
-export const ERROR_LOG_APPEAR_STAGGER_FRAMES = 4;
-export const ERROR_LOG_FAIL_START_FRAMES = 25;
-export const ERROR_LOG_FAIL_INTERVAL_FRAMES = 8;
-export const ERROR_LOG_FAIL_TRANSITION_FRAMES = 4;
 export const ERROR_ICON_COLOR = "#FC272F";
 export const CHECK_ICON_COLOR = "#27C840";
-export const ERROR_LOG_COVERAGE_FONT_SIZE_PX = 150;
-export const ERROR_LOG_COVERAGE_COLOR = "#FC282F";
-export const ERROR_LOG_COVERAGE_DELAY_FRAMES = 15;
-export const ERROR_LOG_PASS_START_DELAY_FRAMES = 25;
-export const ERROR_LOG_PASS_INTERVAL_FRAMES = 12;
-export const ERROR_LOG_PASS_TRANSITION_FRAMES = 6;
-export const PASS_LOG_COVERAGE_COLOR = "#27C840";
 
 export const SPINNER_CHARS = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 export const SPINNER_SPEED_FRAMES = 3;
