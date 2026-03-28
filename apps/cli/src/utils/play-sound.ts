@@ -1,11 +1,5 @@
 import { exec } from "node:child_process";
 import { platform } from "node:os";
-import notifier from "node-notifier";
-
-interface NotifyOptions {
-  title: string;
-  message: string;
-}
 
 const playSoundCommand = () => {
   const os = platform();
