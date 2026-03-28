@@ -4,10 +4,11 @@ import { Executor, ExecutedTestPlan, Reporter } from "@expect/supervisor";
 import { Analytics } from "@expect/shared/observability";
 import type { AgentBackend } from "@expect/agent";
 import figures from "figures";
+import { exec } from "node:child_process";
 import { appendFileSync } from "node:fs";
+import { platform } from "node:os";
 import { VERSION, CI_HEARTBEAT_INTERVAL_MS } from "../constants";
 import { layerCli } from "../layers";
-import { playSound } from "./play-sound";
 import { stripUndefinedRequirement } from "./strip-undefined-requirement";
 import { extractCloseArtifacts } from "./extract-close-artifacts";
 import { RrVideo } from "@expect/browser";
@@ -27,6 +28,19 @@ const formatElapsed = (startMs: number) => {
 };
 
 const ghaEscape = (text: string) => text.replace(/\r?\n/g, " ").replace(/::/g, ": :");
+
+const playSoundCommand = () => {
+  const os = platform();
+  if (os === "darwin") return "afplay /System/Library/Sounds/Glass.aiff";
+  if (os === "win32")
+    return "powershell -c (New-Object Media.SoundPlayer 'C:\\Windows\\Media\\chimes.wav').PlaySync()";
+  return "paplay /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null || aplay /usr/share/sounds/freedesktop/stereo/complete.oga 2>/dev/null";
+};
+
+const playSound = () =>
+  new Promise<void>((resolve) => {
+    exec(playSoundCommand(), () => resolve());
+  });
 
 interface HeadlessRunOptions {
   changesFor: ChangesFor;
