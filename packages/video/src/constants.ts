@@ -7,26 +7,18 @@ export const TEXT_COLOR = "#d4d4d8";
 export const MUTED_COLOR = "#737373";
 export const RED_COLOR = "#f87171";
 export const GREEN_COLOR = "#4ade80";
-export const YELLOW_COLOR = "#eab308";
-export const CYAN_COLOR = "#22d3ee";
 export const OVERLAY_GRADIENT_RGB = "10, 10, 10";
 export const OVERLAY_GRADIENT_HEIGHT_PX = 420;
-export const OVERLAY_GRADIENT_HORIZONTAL_PADDING_PX = 120;
-export const OVERLAY_GRADIENT_BOTTOM_PADDING_PX = 80;
 export const OVERLAY_GRADIENT_BOTTOM_ALPHA = 0.96;
 export const OVERLAY_GRADIENT_MIDDLE_ALPHA = 0.55;
 export const OVERLAY_GRADIENT_MIDDLE_STOP_PERCENT = 50;
 
 export const COMMAND = "npx expect-cli init";
-export const CONTENT_WIDTH_PX = 1400;
 
 export const TYPING_FONT_SIZE_PX = 100;
-export const TYPING_CHAR_WIDTH_PX = 60;
 export const CHAR_FRAMES = 2;
 export const CURSOR_BLINK_FRAMES = 16;
 export const TYPING_INITIAL_DELAY_FRAMES = 15;
-export const TYPING_POST_PAUSE_FRAMES = 12;
-export const TYPING_PAN_THRESHOLD_PX = CONTENT_WIDTH_PX * 0.6;
 
 export const ERROR_LOG_FONT_SIZE_PX = 75;
 export const ERROR_LOG_ICON_SIZE_PX = 200;
@@ -79,17 +71,8 @@ export const EXECUTION_STEP_START_FRAME = 20;
 export const SPINNER_CHARS = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 export const SPINNER_SPEED_FRAMES = 3;
 
-export const RESULTS_STEP_COUNT = 7;
-export const RESULTS_ELAPSED_TIME = "12.4s";
-export const RESULTS_ANIMATION_FRAMES = 20;
-
 export const SCENE_TYPING_DURATION_FRAMES = 70;
 export const SCENE_COVERAGE_BAR_DURATION_FRAMES = 95;
-export const SCENE_DIFF_SCAN_DURATION_FRAMES = 90;
-export const SCENE_ERROR_LOG_RESOLVED_DURATION_FRAMES = 140;
-export const SCENE_TEST_PLAN_DURATION_FRAMES = 135;
-export const SCENE_BROWSER_EXECUTION_DURATION_FRAMES = 140;
-export const SCENE_RESULTS_DURATION_FRAMES = 110;
 export const TRANSITION_DURATION_FRAMES = 15;
 
 export const TOTAL_DURATION =
