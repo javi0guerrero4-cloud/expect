@@ -327,6 +327,17 @@ export class McpSession extends ServiceMap.Service<McpSession>()("@browser/McpSe
       return { device: device.name, udid: device.udid };
     });
 
+    const listIosDevices = Effect.fn("McpSession.listIosDevices")(function* () {
+      const devices = yield* listAllDevices();
+      return devices.map((device) => ({
+        name: device.name,
+        udid: device.udid,
+        state: device.state,
+        runtime: device.runtime,
+        isReal: device.isReal,
+      }));
+    });
+
     const snapshot = Effect.fn("McpSession.snapshot")(function* (
       page: Page,
       options?: SnapshotOptions,
@@ -609,7 +620,7 @@ export class McpSession extends ServiceMap.Service<McpSession>()("@browser/McpSe
       updateLastSnapshot,
       pushStepEvent,
       openIos,
-      listIosDevices: listAllDevices,
+      listIosDevices,
       close,
     } as const;
   }),
