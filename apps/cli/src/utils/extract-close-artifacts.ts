@@ -5,7 +5,7 @@ const REPLAY_SESSION_PREFIX = "rrweb replay:";
 const REPLAY_REPORT_PREFIX = "rrweb report:";
 const PLAYWRIGHT_VIDEO_PREFIX = "Playwright video:";
 
-export interface CloseArtifacts {
+interface CloseArtifacts {
   readonly localReplayUrl: string | undefined;
   readonly videoUrl: string | undefined;
   readonly replayPath: string | undefined;
@@ -13,7 +13,7 @@ export interface CloseArtifacts {
   readonly replaySessionPath: string | undefined;
 }
 
-export const extractCloseArtifacts = (events: readonly ExecutionEvent[]): CloseArtifacts => {
+export const extractCloseArtifacts = (events: readonly ExecutionEvent[]) => {
   const closeResult = events
     .slice()
     .reverse()
