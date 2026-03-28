@@ -2,7 +2,6 @@ export { FindRepoRootError, GitError } from "./errors";
 export { Git, GitRepoRoot } from "./git";
 export {
   AgentProvider,
-  Branch,
   type ChangedFile,
   ChangesFor,
   DraftId,
