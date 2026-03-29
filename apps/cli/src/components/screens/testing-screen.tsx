@@ -264,7 +264,6 @@ export const TestingScreen = ({
   const COLORS = useColors();
   const [, terminalRows] = useStdoutDimensions();
 
-  const agentBackend = usePreferencesStore((state) => state.agentBackend);
   const browserHeaded = usePreferencesStore((state) => state.browserHeaded);
   const replayHost = usePreferencesStore((state) => state.replayHost);
   const toggleNotifications = usePreferencesStore((state) => state.toggleNotifications);
@@ -413,7 +412,6 @@ export const TestingScreen = ({
         savedFlow,
         baseUrl,
       },
-      agentBackend,
       replayHost,
       onUpdate: setExecutedPlan,
       onReplayUrl: setLiveReplayUrl,
@@ -424,7 +422,6 @@ export const TestingScreen = ({
     };
   }, [
     triggerExecute,
-    agentBackend,
     browserHeaded,
     changesFor,
     instruction,

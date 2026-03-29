@@ -41,6 +41,5 @@ export {
   Watch,
   WatchAssessmentError,
   WatchEvent,
-  type WatchDecision,
   type WatchOptions,
 } from "./watch";

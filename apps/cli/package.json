@@ -55,6 +55,8 @@
   "dependencies": {
     "@effect/atom-react": "4.0.0-beta.35",
     "@effect/platform-node": "4.0.0-beta.35",
+    "@expect/browser": "workspace:*",
+    "@expect/cookies": "workspace:*",
     "@hono/node-server": "^1.19.11",
     "@tanstack/react-query": "^5.80.7",
     "@zed-industries/claude-agent-acp": "^0.22.2",
