@@ -47,8 +47,6 @@ export class WatchAssessmentError extends Schema.ErrorClass<WatchAssessmentError
   message = `Unparseable watch assessment response: ${this.response}`;
 }
 
-export type WatchDecision = "run" | "skip";
-
 export interface WatchOptions {
   readonly changesFor: ChangesFor;
   readonly instruction: string;
