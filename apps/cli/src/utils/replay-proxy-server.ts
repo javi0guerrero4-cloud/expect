@@ -20,7 +20,7 @@ interface StartReplayProxyOptions {
   readonly liveViewUrl: string;
 }
 
-interface ReplayProxyHandle {
+export interface ReplayProxyHandle {
   readonly url: string;
   readonly close: Effect.Effect<void>;
 }
