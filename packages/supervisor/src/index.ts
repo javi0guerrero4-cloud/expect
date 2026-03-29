@@ -10,6 +10,7 @@ export {
   FindRepoRootError,
   Git,
   GitError,
+  GitRepoRoot,
   GitState,
   type SavedFlow,
   type SavedFlowStep,
