@@ -1,2 +1,0 @@
-export const BROWSER_MEMORY_OVERHEAD_MB = 150;
-export const MEMORY_SAFETY_RATIO = 0.75;
