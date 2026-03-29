@@ -11,7 +11,6 @@ export {
   FileStat,
   formatFileStats,
   GitState,
-  TestContext,
   TestPlan,
   TestPlanDraft,
   TestPlanStep,
