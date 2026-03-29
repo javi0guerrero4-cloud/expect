@@ -7,7 +7,6 @@ import figures from "figures";
 import { appendFileSync } from "node:fs";
 import { VERSION, CI_HEARTBEAT_INTERVAL_MS } from "../constants";
 import { layerCli } from "../layers";
-import { playSound } from "./play-sound";
 import { stripUndefinedRequirement } from "./strip-undefined-requirement";
 import { extractCloseArtifacts } from "./extract-close-artifacts";
 import { RrVideo } from "@expect/browser";
@@ -290,7 +289,6 @@ export const runHeadless = (options: HeadlessRunOptions) =>
           yield* Effect.sync(() => appendFileSync(stepSummaryPath.value, summary));
         }
 
-        yield* Effect.promise(() => playSound());
         process.exit(report.status === "passed" ? 0 : 1);
       }).pipe(Effect.provide(layerCli({ verbose: options.verbose, agent: options.agent }))),
     ),
