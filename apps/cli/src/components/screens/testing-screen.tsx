@@ -46,6 +46,12 @@ interface ToolCallDisplay {
   resultTokens: number | undefined;
 }
 
+interface ErrorDisplayData {
+  readonly _tag: string;
+  readonly displayName?: string;
+  readonly message: string;
+}
+
 const MAX_VISIBLE_TOOL_CALLS = 5;
 const APPROX_CHARS_PER_TOKEN = 4;
 const EXPANDED_VIEWPORT_OVERHEAD = 6;
@@ -129,6 +135,23 @@ const getPlanningToolCalls = (
   const calls = collectToolCalls(events, 0);
   const marked = markLastCallRunning(calls, events);
   return showAll ? marked : marked.slice(-MAX_VISIBLE_TOOL_CALLS);
+};
+
+const toErrorDisplayData = (
+  error: Error | { readonly _tag: string; readonly message: string; readonly displayName?: string },
+): ErrorDisplayData => {
+  if ("_tag" in error) {
+    return {
+      _tag: error._tag,
+      message: error.message,
+      ...(error.displayName ? { displayName: error.displayName } : {}),
+    };
+  }
+
+  return {
+    _tag: error.name || "Error",
+    message: error.message,
+  };
 };
 
 const findStepEventRange = (
@@ -691,7 +714,7 @@ export const TestingScreen = ({
         </Box>
 
         {AsyncResult.builder(executionResult)
-          .onError((error) => <ErrorMessage type="error" error={error} />)
+          .onError((error) => <ErrorMessage type="error" error={toErrorDisplayData(error)} />)
           .onDefect((defect) => (
             <ErrorMessage
               type="defect"
