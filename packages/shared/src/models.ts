@@ -1020,7 +1020,6 @@ export class TestReport extends ExecutedTestPlan.extend<TestReport>("@supervisor
   pullRequest: Schema.Option(Schema.suspend(() => PullRequest)),
   testCoverageReport: Schema.Option(TestCoverageReport),
 }) {
-  /** @todo(rasmus): UNUSED */
   get stepStatuses(): ReadonlyMap<
     StepId,
     { status: "passed" | "failed" | "skipped" | "not-run"; summary: string }
