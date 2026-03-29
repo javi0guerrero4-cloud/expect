@@ -53,6 +53,14 @@ interface NetworkEntry {
   readonly timestamp: number;
 }
 
+interface IosDeviceSummary {
+  readonly name: string;
+  readonly udid: string;
+  readonly state: string;
+  readonly runtime: string;
+  readonly isReal: boolean;
+}
+
 interface BrowserSessionData {
   readonly browser: PlaywrightBrowser;
   readonly context: BrowserContext;
@@ -168,6 +176,17 @@ export class McpSession extends ServiceMap.Service<McpSession>()("@browser/McpSe
       const iosSession = yield* Ref.get(iosSessionRef);
       if (!iosSession) return yield* new McpSessionNotOpenError();
       return iosSession;
+    });
+
+    const listIosDevices = Effect.fn("McpSession.listIosDevices")(function* () {
+      const devices = yield* listAllDevices();
+      return devices.map((device) => ({
+        name: device.name,
+        udid: device.udid,
+        state: device.state,
+        runtime: device.runtime,
+        isReal: device.isReal,
+      })) satisfies IosDeviceSummary[];
     });
 
     const navigate = Effect.fn("McpSession.navigate")(function* (
@@ -609,7 +628,7 @@ export class McpSession extends ServiceMap.Service<McpSession>()("@browser/McpSe
       updateLastSnapshot,
       pushStepEvent,
       openIos,
-      listIosDevices: listAllDevices,
+      listIosDevices,
       close,
     } as const;
   }),
