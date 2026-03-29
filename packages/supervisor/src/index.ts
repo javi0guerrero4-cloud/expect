@@ -16,6 +16,7 @@ export {
   GitError,
   GitRepoRoot,
   GitState,
+  type TestContext,
   type SavedFlow,
   type SavedFlowStep,
   TestPlan,
