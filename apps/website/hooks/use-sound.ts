@@ -1,9 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getAudioContext, decodeAudioData } from "@/lib/sound-engine";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import type { SoundAsset, UseSoundOptions, UseSoundReturn } from "@/lib/sound-types";
+
+let audioContext: AudioContext | null = null;
+const audioBufferCache = new Map<string, AudioBuffer>();
+
+const getAudioContext = () => {
+  if (!audioContext) {
+    audioContext = new AudioContext();
+  }
+  return audioContext;
+};
+
+const decodeAudioData = async (dataUri: string): Promise<AudioBuffer> => {
+  const cached = audioBufferCache.get(dataUri);
+  if (cached) return cached;
+
+  const context = getAudioContext();
+  const base64 = dataUri.split(",")[1];
+  const binaryString = atob(base64);
+  const bytes = new Uint8Array(binaryString.length);
+  for (let index = 0; index < binaryString.length; index += 1) {
+    bytes[index] = binaryString.charCodeAt(index);
+  }
+
+  const audioBuffer = await context.decodeAudioData(bytes.buffer.slice(0));
+  audioBufferCache.set(dataUri, audioBuffer);
+  return audioBuffer;
+};
 
 export function useSound(sound: SoundAsset, options: UseSoundOptions = {}): UseSoundReturn {
   const {
