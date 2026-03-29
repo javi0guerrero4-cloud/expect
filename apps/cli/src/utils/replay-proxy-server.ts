@@ -1,28 +1,14 @@
 import { request as httpRequest } from "node:http";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { Hono } from "hono";
 import { proxy } from "hono/proxy";
 import { serve } from "@hono/node-server";
 
-export class ReplayProxyStartError extends Schema.ErrorClass<ReplayProxyStartError>(
-  "ReplayProxyStartError",
-)({
-  _tag: Schema.tag("ReplayProxyStartError"),
-  cause: Schema.String,
-}) {
-  message = `Failed to start replay proxy: ${this.cause}`;
-}
-
 interface StartReplayProxyOptions {
   readonly replayHost: string;
   readonly liveViewUrl: string;
-}
-
-export interface ReplayProxyHandle {
-  readonly url: string;
-  readonly close: Effect.Effect<void>;
 }
 
 const proxyWebSocketUpgrade = (
@@ -183,7 +169,7 @@ export const startReplayProxy = Effect.fn("startReplayProxy")(function* (
 
   const serverHandle = yield* Effect.try({
     try: () => serve({ fetch: app.fetch, port: 0 }),
-    catch: (cause) => new ReplayProxyStartError({ cause: String(cause) }),
+    catch: (cause) => new Error(`Failed to start replay proxy: ${String(cause)}`),
   });
 
   serverHandle.on("upgrade", (request, socket, head) => {
@@ -205,5 +191,5 @@ export const startReplayProxy = Effect.fn("startReplayProxy")(function* (
     close: Effect.callback<void>((resume) => {
       serverHandle.close(() => resume(Effect.void));
     }),
-  } satisfies ReplayProxyHandle;
+  };
 });
