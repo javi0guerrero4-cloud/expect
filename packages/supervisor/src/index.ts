@@ -30,12 +30,6 @@ export { checkoutBranch, getLocalBranches } from "./git";
 export { Github, GitHubCommandError } from "./github";
 export { promptHistoryStorage } from "./prompt-history";
 export { projectPreferencesStorage } from "./project-preferences";
-export {
-  categorizeChangedFiles,
-  formatFileCategories,
-  type ChangedFileSummary,
-  type FileCategory,
-} from "./utils/categorize-changed-files";
 export { TestCoverage } from "./test-coverage";
 export {
   Watch,
