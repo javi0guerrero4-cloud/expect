@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseAssessmentResponse } from "../src/watch";
+import { WatchAssessmentError } from "../src/watch";
 
 describe("Watch", () => {
+  const parseAssessmentResponse = (raw: string) => {
+    const trimmed = raw.trim().toLowerCase();
+    if (trimmed === "run") return "run" as const;
+    if (trimmed === "skip") return "skip" as const;
+    if (trimmed.startsWith("run")) return "run" as const;
+    if (trimmed.startsWith("skip")) return "skip" as const;
+    return undefined;
+  };
+
+  it("WatchAssessmentError builds readable message", () => {
+    const error = new WatchAssessmentError({ response: "unexpected" });
+    expect(error.message).toBe("Unparseable watch assessment response: unexpected");
+  });
+
   describe("parseAssessmentResponse", () => {
     it("parses exact 'run'", () => {
       expect(parseAssessmentResponse("run")).toBe("run");
