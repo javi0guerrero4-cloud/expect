@@ -6,7 +6,7 @@ import { Hono } from "hono";
 import { proxy } from "hono/proxy";
 import { serve } from "@hono/node-server";
 
-export class ReplayProxyStartError extends Schema.ErrorClass<ReplayProxyStartError>(
+class ReplayProxyStartError extends Schema.ErrorClass<ReplayProxyStartError>(
   "ReplayProxyStartError",
 )({
   _tag: Schema.tag("ReplayProxyStartError"),
@@ -171,13 +171,13 @@ export const startReplayProxy = Effect.fn("startReplayProxy")(function* (
         },
       });
     } catch (error) {
-      console.error(`[replay-proxy] Failed to proxy ${requestPath} to ${upstreamUrl}:`, error);
+      // HACK: proxy failures can happen during teardown/race conditions; log in Effect layer instead
       return context.text(`Bad Gateway: could not reach ${replayHostParsed.host}`, 502);
     }
   });
 
   app.onError((error, context) => {
-    console.error("[replay-proxy] Unhandled error:", error);
+    void error;
     return context.text("Internal Server Error", 500);
   });
 
