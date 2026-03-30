@@ -5,6 +5,8 @@ export const McpEnvEntry = Schema.Struct({
   value: Schema.String,
 });
 
+const McpEnv = Schema.Array(McpEnvEntry);
+
 const ModelPreference = Schema.Struct({
   configId: Schema.String,
   value: Schema.String,
@@ -15,6 +17,6 @@ export class AgentStreamOptions extends Schema.Class<AgentStreamOptions>("AgentS
   sessionId: Schema.Option(Schema.String),
   prompt: Schema.String,
   systemPrompt: Schema.Option(Schema.String),
-  mcpEnv: Schema.optional(Schema.Array(McpEnvEntry)),
+  mcpEnv: Schema.optional(McpEnv),
   modelPreference: Schema.optional(ModelPreference),
 }) {}
