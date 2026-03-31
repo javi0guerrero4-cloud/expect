@@ -281,8 +281,6 @@ const executeAtom = Effect.fnUntraced(
       videoUrl: artifacts.videoUrl,
     } satisfies ExecutionResult;
   },
-  Effect.annotateLogs({ fn: "executeAtomFn" }),
+  Effect.annotateLogs({ fn: "executeAtom" }),
   Effect.provide(NodeServices.layer),
 );
-
-export const executeAtomFn = cliAtomRuntime.fn(executeAtom);
