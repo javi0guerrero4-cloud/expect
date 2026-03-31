@@ -1,4 +1,4 @@
-export type { SavedFlow } from "@expect/shared/models";
+import type { SavedFlow } from "@expect/shared/models";
 
 export interface SavedFlowEnvironment {
   baseUrl: string;
