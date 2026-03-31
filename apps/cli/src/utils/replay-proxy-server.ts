@@ -6,12 +6,12 @@ import { Hono } from "hono";
 import { proxy } from "hono/proxy";
 import { serve } from "@hono/node-server";
 
-export class ReplayProxyStartError extends Schema.ErrorClass<ReplayProxyStartError>(
-  "ReplayProxyStartError",
-)({
-  _tag: Schema.tag("ReplayProxyStartError"),
-  cause: Schema.String,
-}) {
+class ReplayProxyStartError extends Schema.ErrorClass<ReplayProxyStartError>("ReplayProxyStartError")(
+  {
+    _tag: Schema.tag("ReplayProxyStartError"),
+    cause: Schema.String,
+  },
+) {
   message = `Failed to start replay proxy: ${this.cause}`;
 }
 
@@ -20,7 +20,7 @@ interface StartReplayProxyOptions {
   readonly liveViewUrl: string;
 }
 
-export interface ReplayProxyHandle {
+interface ReplayProxyHandle {
   readonly url: string;
   readonly close: Effect.Effect<void>;
 }

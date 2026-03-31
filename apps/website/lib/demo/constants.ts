@@ -1,4 +1,4 @@
-export interface DemoStepDefinition {
+interface DemoStepDefinition {
   readonly stepId: string;
   readonly title: string;
   readonly startOffsetMs: number;
@@ -7,7 +7,7 @@ export interface DemoStepDefinition {
 
 export const DEMO_TARGET_URL = "https://expect.dev";
 
-export const DEMO_STEP_DEFINITIONS: readonly DemoStepDefinition[] = [
+export const DEMO_STEP_DEFINITIONS = [
   {
     stepId: "demo-step-1",
     title: "Navigate to expect.dev and let the homepage intro animation settle",
@@ -44,4 +44,4 @@ export const DEMO_STEP_DEFINITIONS: readonly DemoStepDefinition[] = [
     startOffsetMs: 24_000,
     endOffsetMs: 30_000,
   },
-] as const;
+] as const satisfies readonly DemoStepDefinition[];
