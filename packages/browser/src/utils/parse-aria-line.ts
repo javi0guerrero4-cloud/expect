@@ -8,7 +8,7 @@ export interface ParsedAriaLine {
 
 const ARIA_LINE_REGEX = /- (\w+)\s*(?:"((?:[^"\\]|\\.)*)")?/;
 
-export const parseAriaLine = (line: string): Option.Option<ParsedAriaLine> => {
+const parseAriaLine = (line: string): Option.Option<ParsedAriaLine> => {
   const match = ARIA_LINE_REGEX.exec(line);
   if (!match) return Option.none();
 
@@ -18,3 +18,4 @@ export const parseAriaLine = (line: string): Option.Option<ParsedAriaLine> => {
   const name = match[2]?.replace(/\\(.)/g, "$1") ?? "";
   return Option.some({ role, name });
 };
+export { parseAriaLine };

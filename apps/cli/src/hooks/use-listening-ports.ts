@@ -9,9 +9,9 @@ import {
   TLS_PROBE_TIMEOUT_MS,
 } from "../constants";
 
-export type Protocol = "http" | "https";
+type Protocol = "http" | "https";
 
-export interface ListeningPort {
+interface ListeningPort {
   readonly port: number;
   readonly processName: string;
   readonly cwd: string;
