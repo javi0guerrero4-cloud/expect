@@ -13,7 +13,7 @@ export interface CloseArtifacts {
   readonly replaySessionPath: string | undefined;
 }
 
-export const extractCloseArtifacts = (events: readonly ExecutionEvent[]): CloseArtifacts => {
+const extractCloseArtifacts = (events: readonly ExecutionEvent[]): CloseArtifacts => {
   const closeResult = events
     .slice()
     .reverse()
@@ -58,3 +58,5 @@ export const extractCloseArtifacts = (events: readonly ExecutionEvent[]): CloseA
     replaySessionPath,
   };
 };
+
+export { extractCloseArtifacts };
