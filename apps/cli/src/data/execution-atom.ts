@@ -26,7 +26,7 @@ interface ExecuteInput {
   readonly onConfigOptions?: (configOptions: readonly AcpConfigOption[]) => void;
 }
 
-export interface ExecutionResult {
+interface ExecutionResult {
   readonly executedPlan: ExecutedTestPlan;
   readonly report: TestReport;
   readonly replayUrl?: string;
@@ -285,4 +285,4 @@ const executeAtom = Effect.fnUntraced(
   Effect.provide(NodeServices.layer),
 );
 
-export const executeAtomFn = cliAtomRuntime.fn(executeAtom);
+const executeAtomFn = cliAtomRuntime.fn(executeAtom);
