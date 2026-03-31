@@ -491,5 +491,8 @@ export const configByBundleId = (identifier: string): BrowserConfig | undefined 
 export const configByDesktopFile = (name: string): BrowserConfig | undefined =>
   desktopFileMap.get(name.replace(/\.desktop$/, ""));
 
+export const configByDisplayName = (displayName: string): BrowserConfig | undefined =>
+  displayNameMap.get(displayName);
+
 export const chromiumConfig = (key: ChromiumBrowserKey): ChromiumConfig =>
   CHROMIUM_CONFIGS.find((config) => config.key === key)!;
