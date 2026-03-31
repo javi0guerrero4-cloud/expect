@@ -1,9 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { getAudioContext, decodeAudioData } from "@/lib/sound-engine";
+import { useEffect, useRef, useState } from "react";
 import { useMountEffect } from "@/hooks/use-mount-effect";
 import type { SoundAsset, UseSoundOptions, UseSoundReturn } from "@/lib/sound-types";
+
+let audioContext: AudioContext | null = null;
+const bufferCache = new Map<string, AudioBuffer>();
+
+const getAudioContext = (): AudioContext => {
+  if (!audioContext) {
+    audioContext = new AudioContext();
+  }
+  return audioContext;
+};
+
+const decodeAudioData = async (dataUri: string): Promise<AudioBuffer> => {
+  const cached = bufferCache.get(dataUri);
+  if (cached) return cached;
+
+  const context = getAudioContext();
+  const base64 = dataUri.split(",")[1];
+  const binaryString = atob(base64);
+  const bytes = new Uint8Array(binaryString.length);
+  for (let index = 0; index < binaryString.length; index += 1) {
+    bytes[index] = binaryString.charCodeAt(index);
+  }
+
+  const audioBuffer = await context.decodeAudioData(bytes.buffer.slice(0));
+  bufferCache.set(dataUri, audioBuffer);
+  return audioBuffer;
+};
 
 export function useSound(sound: SoundAsset, options: UseSoundOptions = {}): UseSoundReturn {
   const {
@@ -36,84 +62,79 @@ export function useSound(sound: SoundAsset, options: UseSoundOptions = {}): UseS
     };
   }, [sound.dataUri]);
 
-  const stop = useCallback(() => {
+  const stop = () => {
     if (sourceRef.current) {
       try {
         sourceRef.current.stop();
-      } catch {
-        // Already stopped
-      }
+      } catch {}
       sourceRef.current = null;
     }
     setIsPlaying(false);
     onStop?.();
-  }, [onStop]);
+  };
 
-  const play = useCallback(
-    (overrides?: { volume?: number; playbackRate?: number }) => {
+  const play = (overrides?: { volume?: number; playbackRate?: number }) => {
+    if (!soundEnabled) return;
+
+    const context = getAudioContext();
+    void context.resume();
+
+    const startPlaybackWithBuffer = (buffer: AudioBuffer) => {
       if (!soundEnabled) return;
 
-      const ctx = getAudioContext();
-      void ctx.resume();
-
-      const startPlaybackWithBuffer = (buffer: AudioBuffer) => {
-        if (!soundEnabled) return;
-
-        if (interrupt && sourceRef.current) {
-          stop();
-        }
-
-        const source = ctx.createBufferSource();
-        const gain = ctx.createGain();
-
-        source.buffer = buffer;
-        source.playbackRate.value = overrides?.playbackRate ?? playbackRate;
-        gain.gain.value = overrides?.volume ?? volume;
-
-        source.connect(gain);
-        gain.connect(ctx.destination);
-
-        source.onended = () => {
-          setIsPlaying(false);
-          onEnd?.();
-        };
-
-        source.start(0);
-        sourceRef.current = source;
-        gainRef.current = gain;
-        setIsPlaying(true);
-        onPlay?.();
-      };
-
-      const run = (buffer: AudioBuffer) => {
-        if (ctx.state === "suspended") {
-          void ctx.resume().then(() => {
-            startPlaybackWithBuffer(buffer);
-          });
-        } else {
-          startPlaybackWithBuffer(buffer);
-        }
-      };
-
-      if (bufferRef.current) {
-        run(bufferRef.current);
-        return;
+      if (interrupt && sourceRef.current) {
+        stop();
       }
 
-      void decodeAudioData(sound.dataUri).then((buffer) => {
-        bufferRef.current = buffer;
-        setDuration(buffer.duration);
-        if (!soundEnabled) return;
-        run(buffer);
-      });
-    },
-    [sound, soundEnabled, playbackRate, volume, interrupt, stop, onPlay, onEnd],
-  );
+      const source = context.createBufferSource();
+      const gain = context.createGain();
 
-  const pause = useCallback(() => {
+      source.buffer = buffer;
+      source.playbackRate.value = overrides?.playbackRate ?? playbackRate;
+      gain.gain.value = overrides?.volume ?? volume;
+
+      source.connect(gain);
+      gain.connect(context.destination);
+
+      source.onended = () => {
+        setIsPlaying(false);
+        onEnd?.();
+      };
+
+      source.start(0);
+      sourceRef.current = source;
+      gainRef.current = gain;
+      setIsPlaying(true);
+      onPlay?.();
+    };
+
+    const run = (buffer: AudioBuffer) => {
+      if (context.state === "suspended") {
+        void context.resume().then(() => {
+          startPlaybackWithBuffer(buffer);
+        });
+      } else {
+        startPlaybackWithBuffer(buffer);
+      }
+    };
+
+    if (bufferRef.current) {
+      run(bufferRef.current);
+      return;
+    }
+
+    void decodeAudioData(sound.dataUri).then((buffer) => {
+      bufferRef.current = buffer;
+      setDuration(buffer.duration);
+      if (!soundEnabled) return;
+      run(buffer);
+    });
+  };
+
+  const pause = () => {
     stop();
     onPause?.();
-  }, [stop, onPause]);
+  };
 
   useEffect(() => {
     if (gainRef.current) {
@@ -126,9 +147,7 @@ export function useSound(sound: SoundAsset, options: UseSoundOptions = {}): UseS
       if (sourceRef.current) {
         try {
           sourceRef.current.stop();
-        } catch {
-          // Already stopped
-        }
+        } catch {}
       }
     };
   });
