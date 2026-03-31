@@ -53,7 +53,15 @@ interface NetworkEntry {
   readonly timestamp: number;
 }
 
-export interface BrowserSessionData {
+interface IosDeviceView {
+  readonly name: string;
+  readonly udid: string;
+  readonly state: string;
+  readonly runtime: string;
+  readonly isReal: boolean;
+}
+
+interface BrowserSessionData {
   readonly browser: PlaywrightBrowser;
   readonly context: BrowserContext;
   readonly page: Page;
@@ -65,18 +73,18 @@ export interface BrowserSessionData {
   lastSnapshot: SnapshotResult | undefined;
 }
 
-export interface OpenOptions {
+interface OpenOptions {
   headed?: boolean;
   cookies?: boolean;
   waitUntil?: "load" | "domcontentloaded" | "networkidle" | "commit";
   cdpUrl?: string;
 }
 
-export interface OpenResult {
+interface OpenResult {
   readonly injectedCookieCount: number;
 }
 
-export interface CloseResult {
+interface CloseResult {
   readonly replaySessionPath: string | undefined;
   readonly reportPath: string | undefined;
   readonly videoPath: string | undefined;
@@ -609,7 +617,18 @@ export class McpSession extends ServiceMap.Service<McpSession>()("@browser/McpSe
       updateLastSnapshot,
       pushStepEvent,
       openIos,
-      listIosDevices: listAllDevices,
+      listIosDevices: () =>
+        listAllDevices().pipe(
+          Effect.map((devices): readonly IosDeviceView[] =>
+            devices.map((device) => ({
+              name: device.name,
+              udid: device.udid,
+              state: device.state,
+              runtime: device.runtime,
+              isReal: device.isReal,
+            })),
+          ),
+        ),
       close,
     } as const;
   }),
