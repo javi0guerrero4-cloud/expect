@@ -5,7 +5,7 @@ import { SimulatorNotFoundError, SimulatorBootError, XcodeNotInstalledError } fr
 
 const execFileAsync = promisify(execFile);
 
-export interface IosDevice {
+interface IosDevice {
   readonly name: string;
   readonly udid: string;
   readonly state: string;
