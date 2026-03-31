@@ -26,7 +26,7 @@ const toggleVariants = cva(
   },
 );
 
-const Toggle = ({
+function Toggle({
   className,
   variant = "default",
   size = "default",
@@ -39,6 +39,6 @@ const Toggle = ({
       {...props}
     />
   );
-};
+}
 
 export { Toggle, toggleVariants };
