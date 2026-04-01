@@ -83,7 +83,7 @@ const expectSubpathPlugin = (): Plugin => {
 
 export default defineConfig({
   pack: {
-    entry: ["src/index.tsx", "src/browser-mcp.ts"],
+    entry: ["src/index.tsx"],
     format: ["esm"],
     dts: true,
     clean: true,
