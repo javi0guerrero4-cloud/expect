@@ -82,10 +82,12 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.0",
     "@expect/agent": "workspace:*",
+    "@expect/browser": "workspace:*",
+    "@expect/cookies": "workspace:*",
     "@expect/shared": "workspace:*",
     "@expect/supervisor": "workspace:*",
+    "@babel/core": "^7.29.0",
     "@types/node-notifier": "^8.0.5",
     "@types/prompts": "^2.4.9",
     "@types/react": "^19.2.14",

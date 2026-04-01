@@ -3,16 +3,6 @@ import { createRequire } from "node:module";
 import type { Page } from "playwright";
 import { Effect, Schema } from "effect";
 
-export class AccessibilityAuditError extends Schema.ErrorClass<AccessibilityAuditError>(
-  "AccessibilityAuditError",
-)({
-  _tag: Schema.tag("AccessibilityAuditError"),
-  engine: Schema.String,
-  cause: Schema.String,
-}) {
-  message = `Accessibility audit failed (${this.engine}): ${this.cause}`;
-}
-
 interface AccessibilityNode {
   readonly selector: string;
   readonly html: string;
@@ -43,6 +33,16 @@ interface IbmIssue {
 
 interface IbmReport {
   readonly results: readonly IbmIssue[];
+}
+
+class AccessibilityAuditError extends Schema.ErrorClass<AccessibilityAuditError>(
+  "AccessibilityAuditError",
+)({
+  _tag: Schema.tag("AccessibilityAuditError"),
+  engine: Schema.String,
+  cause: Schema.String,
+}) {
+  message = `Accessibility audit failed (${this.engine}): ${this.cause}`;
 }
 
 const DEFAULT_WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -93,9 +93,9 @@ export const runAccessibilityAudit = Effect.fn("runAccessibilityAudit")(function
         catch: (cause) => new AccessibilityAuditError({ engine: "axe-core", cause: String(cause) }),
       }).pipe(
         Effect.catchTag("AccessibilityAuditError", (error) =>
-          Effect.logWarning("axe-core audit failed", { cause: error.cause }).pipe(
-            Effect.as(undefined),
-          ),
+          Effect.logWarning("axe-core audit failed", {
+            cause: error.cause,
+          }).pipe(Effect.as(undefined)),
         ),
       ),
       Effect.tryPromise({
@@ -120,9 +120,9 @@ export const runAccessibilityAudit = Effect.fn("runAccessibilityAudit")(function
           }),
         ),
         Effect.catchTag("AccessibilityAuditError", (error) =>
-          Effect.logWarning("IBM Equal Access audit failed", { cause: error.cause }).pipe(
-            Effect.as(undefined),
-          ),
+          Effect.logWarning("IBM Equal Access audit failed", {
+            cause: error.cause,
+          }).pipe(Effect.as(undefined)),
         ),
       ),
     ] as const,
