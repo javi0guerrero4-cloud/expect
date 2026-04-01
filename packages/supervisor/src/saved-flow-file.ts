@@ -22,7 +22,7 @@ export const formatSavedFlowFrontmatter = (data: SavedFlowFileData): string => {
 };
 
 export const formatSavedFlowFile = (data: SavedFlowFileData): string =>
-  `---\n${buildSavedFlowFrontmatter(data)}\n---\n`;
+  `---\n${formatSavedFlowFrontmatter(data)}\n---\n`;
 
 const parseStringValue = (value: string): string => {
   if (value.startsWith('"') && value.endsWith('"')) {
