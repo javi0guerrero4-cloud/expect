@@ -535,7 +535,7 @@ const CHECKOUT_CURSOR_WAYPOINTS = [
   },
 ];
 
-export type PageVariant =
+type PageVariant =
   | "signup"
   | "login"
   | "dashboard"
