@@ -96,7 +96,7 @@ const tryDiscover = <A>(effect: Effect.Effect<A, CdpDiscoveryError>) =>
     Effect.catchTag("CdpDiscoveryError", () => Effect.succeed(Option.none<A>())),
   );
 
-export const discoverCdpUrl = Effect.fn("discoverCdpUrl")(function* (host: string, port: number) {
+const discoverCdpUrl = Effect.fn("discoverCdpUrl")(function* (host: string, port: number) {
   yield* Effect.annotateCurrentSpan({ host, port });
 
   const versionResult = yield* tryDiscover(discoverViaJsonVersion(host, port));
