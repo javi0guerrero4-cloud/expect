@@ -1,46 +1,25 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseAssessmentResponse } from "../src/watch";
+import { Data } from "effect";
+import { WatchEvent } from "../src/watch";
 
 describe("Watch", () => {
-  describe("parseAssessmentResponse", () => {
-    it("parses exact 'run'", () => {
-      expect(parseAssessmentResponse("run")).toBe("run");
+  describe("WatchEvent", () => {
+    it("builds tagged run-completed events", () => {
+      const event = WatchEvent.RunCompleted({
+        executedPlan: {} as never,
+        fingerprint: "abc123",
+      });
+      expect(event._tag).toBe("RunCompleted");
+      expect(event.fingerprint).toBe("abc123");
     });
 
-    it("parses exact 'skip'", () => {
-      expect(parseAssessmentResponse("skip")).toBe("skip");
-    });
-
-    it("parses 'run' with whitespace", () => {
-      expect(parseAssessmentResponse("  run  ")).toBe("run");
-    });
-
-    it("parses 'skip' with whitespace", () => {
-      expect(parseAssessmentResponse("\n skip \n")).toBe("skip");
-    });
-
-    it("parses 'Run' case-insensitive", () => {
-      expect(parseAssessmentResponse("Run")).toBe("run");
-    });
-
-    it("parses 'SKIP' case-insensitive", () => {
-      expect(parseAssessmentResponse("SKIP")).toBe("skip");
-    });
-
-    it("parses response starting with 'run'", () => {
-      expect(parseAssessmentResponse("run - changes affect UI")).toBe("run");
-    });
-
-    it("parses response starting with 'skip'", () => {
-      expect(parseAssessmentResponse("skip - only comments")).toBe("skip");
-    });
-
-    it("returns undefined for unparseable response", () => {
-      expect(parseAssessmentResponse("I think we should run tests")).toBeUndefined();
-    });
-
-    it("returns undefined for empty response", () => {
-      expect(parseAssessmentResponse("")).toBeUndefined();
+    it("round-trips through Data.taggedEnum matcher", () => {
+      const event = WatchEvent.Skipped({ fingerprint: "sha1" });
+      const label = Data.match(event)
+        .tag("Skipped", () => "skipped")
+        .tag("Polling", () => "polling")
+        .orElse(() => "other");
+      expect(label).toBe("skipped");
     });
   });
 });
