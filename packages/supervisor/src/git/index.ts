@@ -5,7 +5,6 @@ export {
   type ChangedFile,
   ChangesFor,
   DraftId,
-  changesForDisplayName,
   type CommitSummary,
   ExecutedTestPlan,
   type ExecutionEvent,
