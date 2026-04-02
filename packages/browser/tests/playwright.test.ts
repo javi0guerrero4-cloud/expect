@@ -1,4 +1,12 @@
-import { Cause, ConfigProvider, Duration, Effect, Layer, Option } from "effect";
+import {
+  Cause,
+  ConfigProvider,
+  Console,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+} from "effect";
 import { HttpClient, FetchHttpClient } from "effect/unstable/http";
 import { Playwright } from "../src/playwright";
 import { Artifacts } from "../src/artifacts";
@@ -13,7 +21,9 @@ import { LIVE_VIEWER_STATIC_PORT } from "@expect/shared";
 
 const planId = PlanId.makeUnsafe(crypto.randomUUID());
 
-const configLayer = ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ EXPECT_PLAN_ID: planId }));
+const configLayer = ConfigProvider.layerAdd(
+  ConfigProvider.fromUnknown({ EXPECT_PLAN_ID: planId })
+);
 
 const artifacts: Artifact[] = [];
 
@@ -21,22 +31,26 @@ const layerPlaywright = Layer.mergeAll(
   Playwright.layer,
   layerLiveViewerRpcServer,
   layerLiveViewerStaticServer,
-  FetchHttpClient.layer,
+  FetchHttpClient.layer
 ).pipe(
   Layer.provide(Artifacts.layerTest((artifact) => artifacts.push(...artifact))),
   Layer.provide(configLayer),
   Layer.provide(Git.withRepoRoot(process.cwd())),
-  Layer.provide(Layer.succeed(CurrentPlanId, planId)),
+  Layer.provide(Layer.succeed(CurrentPlanId, planId))
 );
 
-const run = <A>(effect: Effect.Effect<A, unknown, Playwright | HttpClient.HttpClient>) =>
+const run = <A>(
+  effect: Effect.Effect<A, unknown, Playwright | HttpClient.HttpClient>
+) =>
   effect.pipe(
     Effect.provide(layerPlaywright),
     Effect.catchCause((cause) =>
-      Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.die(cause),
+      Cause.hasInterruptsOnly(cause) ? Effect.void : Effect.die(cause)
     ),
-    Effect.tapCause(Effect.logError),
-    Effect.runPromise,
+    Effect.tapCause((cause) => {
+      return Console.log(Cause.pretty(cause));
+    }),
+    Effect.runPromise
   );
 
 describe("playwright e2e", () => {
@@ -50,7 +64,7 @@ describe("playwright e2e", () => {
         const html = yield* response.text;
         assert.include(html, "<!DOCTYPE html>");
       }).pipe(run),
-    60_000,
+    60_000
   );
 
   it(
@@ -59,7 +73,7 @@ describe("playwright e2e", () => {
       Effect.gen(function* () {
         const playwright = yield* Playwright;
         console.log(
-          `Live viewer: http://localhost:${LIVE_VIEWER_STATIC_PORT}/replay/?testId=${planId}`,
+          `Live viewer: http://localhost:${LIVE_VIEWER_STATIC_PORT}/replay/?testId=${planId}`
         );
         yield* playwright.open({
           headless: true,
@@ -76,9 +90,16 @@ describe("playwright e2e", () => {
         yield* Effect.sleep("2 seconds");
 
         const rrwebEvents = artifacts.filter((a) => a._tag === "RrwebEvent");
-        assert.isAbove(rrwebEvents.length, 2, "expected rrweb recording events");
-        assert.isDefined(rrwebEvents[0].event, "rrweb event should have event data");
+        assert.isAbove(
+          rrwebEvents.length,
+          2,
+          "expected rrweb recording events"
+        );
+        assert.isDefined(
+          rrwebEvents[0].event,
+          "rrweb event should have event data"
+        );
       }).pipe(run),
-    60_000,
+    60_000
   );
 });
