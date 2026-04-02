@@ -375,6 +375,7 @@ export class Playwright extends ServiceMap.Service<Playwright>()("@browser/Playw
     });
 
     const close = Effect.fn("Playwright.close")(function* () {
+      session = undefined;
       yield* FiberHandle.clear(handle);
     }, Effect.scoped);
 
