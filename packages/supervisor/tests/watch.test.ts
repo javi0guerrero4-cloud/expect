@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseAssessmentResponse } from "../src/watch";
+import { Watch } from "../src/watch";
 
 describe("Watch", () => {
   describe("parseAssessmentResponse", () => {
+    const parseAssessmentResponse = Watch.parseAssessmentResponse;
     it("parses exact 'run'", () => {
       expect(parseAssessmentResponse("run")).toBe("run");
     });

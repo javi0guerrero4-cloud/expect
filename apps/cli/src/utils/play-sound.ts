@@ -20,7 +20,7 @@ export const playSound = () =>
     exec(playSoundCommand(), () => resolve());
   });
 
-export const notify = (options: NotifyOptions) =>
+const sendNotification = (options: NotifyOptions) =>
   new Promise<void>((resolve) => {
     notifier.notify({ title: options.title, message: options.message, sound: false }, () =>
       resolve(),
@@ -28,4 +28,4 @@ export const notify = (options: NotifyOptions) =>
   });
 
 export const playSoundAndNotify = (options: NotifyOptions) =>
-  Promise.all([playSound(), notify(options)]).then(() => undefined);
+  Promise.all([playSound(), sendNotification(options)]).then(() => undefined);
