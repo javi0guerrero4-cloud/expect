@@ -55,11 +55,11 @@ jobs:
       - name: Start and wait for website server
         run: |
           cd apps/website
-          npx next start -p 3000 > /tmp/next-server.log 2>&1 &
+          npx serve out -l 3000 > /tmp/next-server.log 2>&1 &
           SERVER_PID=$!
           sleep 3
           if ! kill -0 $SERVER_PID 2>/dev/null; then
-            echo "::error::Next.js server crashed on startup:"
+            echo "::error::Static server crashed on startup:"
             cat /tmp/next-server.log
             exit 1
           fi
@@ -235,33 +235,29 @@ jobs:
             fi
 
             local STATUS=$(jq -r '.status' "$JSON_FILE")
-            local DURATION_MS=$(jq -r '.duration_ms' "$JSON_FILE")
-            local SUMMARY=$(jq -r '.summary' "$JSON_FILE")
-            local DURATION_S=$((DURATION_MS / 1000))
+            local SUMMARY=$(jq -r '.summary // empty' "$JSON_FILE")
 
             local STATUS_ICON="❌"
             if [ "$STATUS" = "passed" ]; then STATUS_ICON="✅"; fi
 
             local SECTION="### ${STATUS_ICON} ${LABEL}: ${STATUS}"
-            SECTION+=$'\n\n'"${SUMMARY} — ${DURATION_S}s"
-            SECTION+=$'\n\n'"| Step | Status | Duration |"
-            SECTION+=$'\n'"| --- | --- | --- |"
+            if [ -n "$SUMMARY" ]; then
+              SECTION+=$'\n\n'"${SUMMARY}"
+            fi
+            SECTION+=$'\n\n'"| Step | Status |"
+            SECTION+=$'\n'"| --- | --- |"
 
             local STEP_COUNT=$(jq '.steps | length' "$JSON_FILE")
             for i in $(seq 0 $((STEP_COUNT - 1))); do
               local STEP_TITLE=$(jq -r ".steps[$i].title" "$JSON_FILE")
               local STEP_STATUS=$(jq -r ".steps[$i].status" "$JSON_FILE")
-              local STEP_DURATION=$(jq -r ".steps[$i].duration_ms // \"—\"" "$JSON_FILE")
-              if [ "$STEP_DURATION" != "—" ]; then
-                STEP_DURATION="$((STEP_DURATION / 1000))s"
-              fi
               case "$STEP_STATUS" in
                 passed)  local STEP_ICON="✅" ;;
                 failed)  local STEP_ICON="❌" ;;
                 skipped) local STEP_ICON="⏭️" ;;
                 *)       local STEP_ICON="⬜" ;;
               esac
-              SECTION+=$'\n'"| ${STEP_TITLE} | ${STEP_ICON} ${STEP_STATUS} | ${STEP_DURATION} |"
+              SECTION+=$'\n'"| ${STEP_TITLE} | ${STEP_ICON} ${STEP_STATUS} |"
             done
 
             echo "$SECTION"

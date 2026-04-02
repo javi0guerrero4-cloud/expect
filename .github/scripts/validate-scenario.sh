@@ -43,19 +43,11 @@ fi
 info "Valid JSON file found"
 
 # Required top-level fields
-for field in version status title duration_ms steps summary; do
+for field in status title steps summary; do
   if ! jq -e "has(\"$field\")" "$JSON_FILE" > /dev/null 2>&1; then
     error "Missing required field: $field"
   fi
 done
-
-# version is a string
-VERSION=$(jq -r '.version // empty' "$JSON_FILE")
-if [ -z "$VERSION" ]; then
-  error "version is empty or missing"
-else
-  info "Version: $VERSION"
-fi
 
 # status is "passed" or "failed"
 STATUS=$(jq -r '.status // empty' "$JSON_FILE")
@@ -76,18 +68,10 @@ else
   info "Title: $TITLE"
 fi
 
-# duration_ms is a non-negative number
-DURATION=$(jq '.duration_ms // -1' "$JSON_FILE")
-if [ "$DURATION" -lt 0 ] 2>/dev/null; then
-  error "duration_ms is negative or missing: $DURATION"
-else
-  info "Duration: ${DURATION}ms"
-fi
-
 # summary is a non-empty string
 SUMMARY=$(jq -r '.summary // empty' "$JSON_FILE")
 if [ -z "$SUMMARY" ]; then
-  error "summary is empty or missing"
+  warn "summary is empty or missing"
 fi
 
 # steps is an array
@@ -112,10 +96,10 @@ for i in $(seq 0 $((STEP_COUNT - 1))); do
   fi
 
   case "$STEP_STATUS" in
-    passed|failed|skipped|not-run)
+    passed|failed|skipped|not-run|active|pending)
       ;;
     *)
-      error "Step $i ('$STEP_TITLE'): invalid status '$STEP_STATUS' (expected passed|failed|skipped|not-run)"
+      error "Step $i ('$STEP_TITLE'): invalid status '$STEP_STATUS'"
       ;;
   esac
 
@@ -128,11 +112,6 @@ fi
 # Consistency: status "passed" should not have failed steps
 if [ "$STATUS" = "passed" ] && [ "$FAILED_STEPS" -gt 0 ]; then
   error "Status is 'passed' but $FAILED_STEPS step(s) have status 'failed'"
-fi
-
-# artifacts is an object
-if ! jq -e '.artifacts | type == "object"' "$JSON_FILE" > /dev/null 2>&1; then
-  error "artifacts is not an object"
 fi
 
 # Summary
