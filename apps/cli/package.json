@@ -82,14 +82,12 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.0",
     "@expect/agent": "workspace:*",
     "@expect/shared": "workspace:*",
     "@expect/supervisor": "workspace:*",
     "@types/node-notifier": "^8.0.5",
     "@types/prompts": "^2.4.9",
     "@types/react": "^19.2.14",
-    "babel-plugin-react-compiler": "^1.0.0",
     "typescript": "^5.7.0"
   },
   "optionalDependencies": {
