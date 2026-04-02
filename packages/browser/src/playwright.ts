@@ -365,7 +365,7 @@ export class Playwright extends ServiceMap.Service<Playwright>()("@browser/Playw
         session ? Effect.succeed(session) : Effect.fail(new BrowserNotOpenError()),
       ).pipe(
         Effect.retry({ schedule: Schedule.spaced("100 millis") }),
-        Effect.timeout("3 seconds"),
+        Effect.timeout("15 seconds"),
         Effect.catchTag("TimeoutError", () =>
           FiberHandle.join(handle).pipe(
             Effect.flatMap(() => Effect.fail(new BrowserNotOpenError())),
