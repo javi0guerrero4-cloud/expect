@@ -4,7 +4,7 @@ import path from "node:path";
 
 const LOG_FILE = path.join(process.cwd(), ".expect", "logs.md");
 
-export const DebugFileLogger = Logger.formatLogFmt.pipe(Logger.toFile(LOG_FILE));
+const DebugFileLogger = Logger.formatLogFmt.pipe(Logger.toFile(LOG_FILE));
 
 const EnsureDebugLogDirectoryLayer = Layer.effectDiscard(
   Effect.gen(function* () {
