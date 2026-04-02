@@ -16,7 +16,6 @@ import { RrVideo } from "@expect/browser";
 import { Analytics, DebugFileLoggerLayer, Tracing } from "@expect/shared/observability";
 import { CurrentPlanId, PlanId } from "@expect/shared/models";
 import { layerLiveViewerRpcServer, layerLiveViewerStaticServer } from "./live-viewer-server";
-import { OutputReporterHooks } from "../../../packages/supervisor/src/output-reporter";
 
 interface LayerCliOptions {
   verbose: boolean;
