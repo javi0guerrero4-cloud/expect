@@ -8,7 +8,7 @@ import {
   layerLiveViewerStaticServer,
 } from "../../../apps/cli/src/live-viewer-server";
 import { Git, LiveViewer } from "@expect/supervisor";
-import { PlanId } from "@expect/shared/models";
+import { CurrentPlanId, PlanId } from "@expect/shared/models";
 import { LIVE_VIEWER_STATIC_PORT } from "@expect/shared";
 
 const planId = PlanId.makeUnsafe(crypto.randomUUID());
@@ -20,9 +20,10 @@ const layerPlaywright = Layer.mergeAll(
   layerLiveViewerRpcServer,
   layerLiveViewerStaticServer,
 ).pipe(
-  Layer.provide(Artifacts.layer),
+  Layer.provide(Artifacts.layerTest(() => {})),
   Layer.provide(configLayer),
   Layer.provide(Git.withRepoRoot(process.cwd())),
+  Layer.provide(Layer.succeed(CurrentPlanId, planId)),
 );
 
 describe("playwright e2e", () => {

@@ -1,10 +1,10 @@
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { describe, it, expect } from "vite-plus/test";
 import { Playwright } from "../src/playwright";
 import { Artifacts } from "../src/artifacts";
 import type { SnapshotOptions } from "../src/types";
 
-const playwrightLayer = Playwright.layer.pipe(Layer.provide(Artifacts.layer));
+const playwrightLayer = Playwright.layer.pipe(Layer.provide(Artifacts.layerTest(() => {})));
 
 const run = <A>(effect: Effect.Effect<A, unknown, Playwright>) =>
   Effect.runPromise(effect.pipe(Effect.provide(playwrightLayer)));
@@ -16,15 +16,20 @@ const withPage = <A>(
   run(
     Effect.gen(function* () {
       const pw = yield* Playwright;
-      yield* pw.open("about:blank");
-      const page = yield* pw.assertPageExists();
+      yield* pw.open({
+        headless: true,
+        browserProfile: Option.none(),
+        initialNavigation: Option.none(),
+        cdpUrl: Option.none(),
+      });
+      const page = yield* pw.getPage;
       yield* Effect.tryPromise(() => page.setContent(content));
       return yield* fn(pw);
     }).pipe(
       Effect.ensuring(
         Effect.gen(function* () {
           const pw = yield* Playwright;
-          if (pw.hasSession()) yield* pw.close().pipe(Effect.ignore);
+          if (pw.hasSession()) yield* pw.close();
         }),
       ),
     ),
@@ -119,7 +124,7 @@ describe("snapshot", () => {
     it("should resolve ref to a working locator", async () => {
       await withPage(`<html><body><h1>Title</h1><button>Click Me</button></body></html>`, (pw) =>
         Effect.gen(function* () {
-          const result = yield* pw.snapshot();
+          const result = yield* pw.snapshot({});
           const buttonRefKey = Object.keys(result.refs).find(
             (key) => result.refs[key].name === "Click Me",
           );
@@ -135,7 +140,7 @@ describe("snapshot", () => {
       await expect(
         withPage(`<html><body><button>OK</button></body></html>`, (pw) =>
           Effect.gen(function* () {
-            const result = yield* pw.snapshot();
+            const result = yield* pw.snapshot({});
             yield* result.locator("nonexistent");
           }),
         ),
@@ -146,7 +151,7 @@ describe("snapshot", () => {
       await expect(
         withPage("<html><body></body></html>", (pw) =>
           Effect.gen(function* () {
-            const result = yield* pw.snapshot();
+            const result = yield* pw.snapshot({});
             yield* result.locator("e1");
           }),
         ),
@@ -158,13 +163,13 @@ describe("snapshot", () => {
         `<html><body><button onclick="document.title='clicked'">Click Me</button></body></html>`,
         (pw) =>
           Effect.gen(function* () {
-            const result = yield* pw.snapshot();
+            const result = yield* pw.snapshot({});
             const buttonRefKey = Object.keys(result.refs).find(
               (key) => result.refs[key].name === "Click Me",
             );
             const locator = yield* result.locator(buttonRefKey!);
             yield* Effect.tryPromise(() => locator.click());
-            const page = yield* pw.assertPageExists();
+            const page = yield* pw.getPage;
             expect(yield* Effect.tryPromise(() => page.title())).toBe("clicked");
           }),
       );
@@ -175,7 +180,7 @@ describe("snapshot", () => {
         `<html><body><button>OK</button><button onclick="document.title='unnamed'"></button><button>Cancel</button></body></html>`,
         (pw) =>
           Effect.gen(function* () {
-            const result = yield* pw.snapshot();
+            const result = yield* pw.snapshot({});
             const unnamedButtons = Object.entries(result.refs).filter(
               ([, entry]) => entry.role === "button" && !entry.name,
             );
@@ -183,7 +188,7 @@ describe("snapshot", () => {
             const [refKey] = unnamedButtons[0];
             const locator = yield* result.locator(refKey);
             yield* Effect.tryPromise(() => locator.click());
-            const page = yield* pw.assertPageExists();
+            const page = yield* pw.getPage;
             expect(yield* Effect.tryPromise(() => page.title())).toBe("unnamed");
           }),
       );
@@ -194,14 +199,14 @@ describe("snapshot", () => {
         `<html><body><button onclick="document.title='first'">OK</button><button onclick="document.title='second'">OK</button></body></html>`,
         (pw) =>
           Effect.gen(function* () {
-            const result = yield* pw.snapshot();
+            const result = yield* pw.snapshot({});
             const okButtons = Object.entries(result.refs).filter(
               ([, entry]) => entry.role === "button" && entry.name === "OK",
             );
             expect(okButtons.length).toBe(2);
             const locator = yield* result.locator(okButtons[1][0]);
             yield* Effect.tryPromise(() => locator.click());
-            const page = yield* pw.assertPageExists();
+            const page = yield* pw.getPage;
             expect(yield* Effect.tryPromise(() => page.title())).toBe("second");
           }),
       );
@@ -212,14 +217,14 @@ describe("snapshot", () => {
         `<html><body><label for="email">Email</label><input id="email" type="text" /></body></html>`,
         (pw) =>
           Effect.gen(function* () {
-            const result = yield* pw.snapshot();
+            const result = yield* pw.snapshot({});
             const inputRefKey = Object.keys(result.refs).find(
               (key) => result.refs[key].role === "textbox",
             );
             expect(inputRefKey).toBeDefined();
             const locator = yield* result.locator(inputRefKey!);
             yield* Effect.tryPromise(() => locator.fill("test@example.com"));
-            const page = yield* pw.assertPageExists();
+            const page = yield* pw.getPage;
             const value = yield* Effect.tryPromise(() => page.locator("#email").inputValue());
             expect(value).toBe("test@example.com");
           }),
@@ -231,14 +236,14 @@ describe("snapshot", () => {
         `<html><body><label for="color">Color</label><select id="color"><option value="red">Red</option><option value="blue">Blue</option></select></body></html>`,
         (pw) =>
           Effect.gen(function* () {
-            const result = yield* pw.snapshot();
+            const result = yield* pw.snapshot({});
             const selectRefKey = Object.keys(result.refs).find(
               (key) => result.refs[key].role === "combobox",
             );
             expect(selectRefKey).toBeDefined();
             const locator = yield* result.locator(selectRefKey!);
             yield* Effect.tryPromise(() => locator.selectOption("blue"));
-            const page = yield* pw.assertPageExists();
+            const page = yield* pw.getPage;
             const value = yield* Effect.tryPromise(() => page.locator("#color").inputValue());
             expect(value).toBe("blue");
           }),
@@ -521,8 +526,8 @@ describe("snapshot", () => {
     it("should produce consistent refs for the same content", async () => {
       await withPage(`<html><body><button>A</button><button>B</button></body></html>`, (pw) =>
         Effect.gen(function* () {
-          const first = yield* pw.snapshot();
-          const second = yield* pw.snapshot();
+          const first = yield* pw.snapshot({});
+          const second = yield* pw.snapshot({});
           expect(first.refs).toEqual(second.refs);
         }),
       );

@@ -2,10 +2,11 @@ import * as path from "node:path";
 import { describe, it, assert } from "@effect/vitest";
 import { Effect, Layer, Option, Stream } from "effect";
 import { NodeServices } from "@effect/platform-node";
-import { ExecutedTestPlan, PlanId, ChangesFor } from "@expect/shared/models";
+import { CurrentPlanId, ExecutedTestPlan, PlanId, ChangesFor } from "@expect/shared/models";
 import { Agent } from "@expect/agent";
 import { Executor } from "../src/executor";
 import { LiveViewer } from "../src/live-viewer";
+import { OutputReporter } from "../src/output-reporter";
 import { Git, GitRepoRoot } from "../src/git/git";
 import * as fs from "node:fs";
 
@@ -14,12 +15,17 @@ const FIXTURE_PATH = path.join(import.meta.dirname, "fixtures", "skosh-view-coun
 const fixtureExists = fs.existsSync(FIXTURE_PATH);
 
 const mockGitLayer = Layer.mock(Git, {
+  withRepoRoot: () => (effect) => effect as any,
   getCurrentBranch: Effect.succeed("main"),
   getMainBranch: Effect.succeed("main"),
+  isInsideWorkTree: Effect.succeed(true),
+  getFileStats: () => Effect.succeed([]),
   getChangedFiles: () => Effect.succeed([]),
   getDiffPreview: () => Effect.succeed(""),
   getRecentCommits: () => Effect.succeed([]),
-  getRepoRoot: () => Effect.succeed("/test-repo"),
+  getCommitSummary: () => Effect.succeed({ hash: "", shortHash: "", subject: "" }),
+  getState: () => Effect.succeed({ isGitRepo: true, hasUntestedChanges: false, workingTreeFileStats: [] }) as any,
+  computeFingerprint: () => Effect.succeed(""),
   saveTestedFingerprint: () => Effect.void,
 });
 
@@ -28,11 +34,15 @@ const makeE2eLayer = () => {
 
   const liveViewerLayer = LiveViewer.layer.pipe(Layer.provide(Layer.succeed(GitRepoRoot, tmpDir)));
 
+  const planId = PlanId.makeUnsafe(crypto.randomUUID());
+
   return Executor.layer.pipe(
     Layer.provideMerge(liveViewerLayer),
+    Layer.provideMerge(OutputReporter.layerStdoutNoop({ agent: "claude", timeoutMs: undefined })),
     Layer.provide(Agent.layerTest(FIXTURE_PATH)),
     Layer.provide(mockGitLayer),
     Layer.provideMerge(Layer.succeed(GitRepoRoot, tmpDir)),
+    Layer.provideMerge(Layer.succeed(CurrentPlanId, planId)),
     Layer.provide(NodeServices.layer),
   );
 };

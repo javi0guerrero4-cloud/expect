@@ -26,7 +26,7 @@ let testServerUrl: string;
 let httpServer: ReturnType<typeof http.createServer>;
 
 let mcpClient: Client;
-let runtime: ManagedRuntime.ManagedRuntime<never, never>;
+let runtime: ManagedRuntime.ManagedRuntime<never, unknown>;
 
 const callTool = async (name: string, args: Record<string, unknown> = {}) => {
   const result = await mcpClient.callTool({ name, arguments: args });

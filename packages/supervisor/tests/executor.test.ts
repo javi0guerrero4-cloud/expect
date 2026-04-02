@@ -68,7 +68,7 @@ const fixtureUpdates = [
     status: "completed",
     rawOutput: { content: "{ ... }" },
   },
-].map((update) => decode(update));
+].map((update) => decode(update as typeof AcpSessionUpdate.Type));
 
 describe("reducer", () => {
   it("reduces AcpSessionUpdates into ExecutedTestPlan", () => {

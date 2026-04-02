@@ -35,7 +35,6 @@ export type {
   AnnotatedScreenshotOptions,
   AnnotatedScreenshotResult,
   AriaRole,
-  BrowserEngine,
   CollectResult,
   RefEntry,
   RefMap,

@@ -1,5 +1,5 @@
 import { describe, it, assert } from "@effect/vitest";
-import { Effect, FileSystem, Layer, Option, Stream } from "effect";
+import { Effect, FileSystem, Layer, Option, Sink, Stream } from "effect";
 import { PlanId, TestPlan, ChangesFor } from "@expect/shared/models";
 import type { LiveUpdatePayload } from "@expect/shared/rpcs";
 import { LiveViewer } from "../src/live-viewer";
@@ -35,9 +35,11 @@ const makeTestLayer = () => {
   const files = new Map<string, Uint8Array>();
 
   const mockFs = Layer.mock(FileSystem.FileSystem, {
+    sink: () => Sink.drain,
+    "~effect/platform/FileSystem": "~effect/platform/FileSystem",
     makeDirectory: () => Effect.void,
-    exists: (filePath) => Effect.succeed(files.has(filePath)),
-    writeFileString: (filePath, content, options) =>
+    exists: (filePath: string) => Effect.succeed(files.has(filePath)),
+    writeFileString: (filePath: string, content: string, options) =>
       Effect.sync(() => {
         const data = new TextEncoder().encode(content);
         if (options?.flag === "a") {
@@ -50,14 +52,14 @@ const makeTestLayer = () => {
           files.set(filePath, data);
         }
       }),
-    readDirectory: (dirPath) =>
+    readDirectory: (dirPath: string) =>
       Effect.sync(() =>
         [...files.keys()]
           .filter((key) => key.startsWith(dirPath + "/"))
           .map((key) => key.slice(dirPath.length + 1))
-          .filter((name) => !name.includes("/")),
+          .filter((name) => !name.includes("/"))
       ),
-    stream: (filePath, options) => {
+    stream: (filePath: string, options) => {
       const content = files.get(filePath);
       if (!content) return Stream.die(new Error(`File not found: ${filePath}`));
       const offset = Number(options?.offset ?? 0);
@@ -66,31 +68,31 @@ const makeTestLayer = () => {
         : content.length - offset;
       return Stream.make(content.slice(offset, offset + bytesToRead));
     },
-    stat: (filePath) =>
+    stat: (filePath: string) =>
       Effect.sync(() => ({
-        type: "File" as const,
+        type: "File",
         size: FileSystem.Size(files.get(filePath)?.length ?? 0),
         mtime: Option.none(),
         atime: Option.none(),
-        ctime: Option.none(),
+        birthtime: Option.none(),
         dev: 0,
-        ino: undefined,
+        ino: Option.none(),
         mode: 0o644,
-        nlink: 1,
-        uid: 0,
-        gid: 0,
-        rdev: 0,
-        blksize: undefined,
-        blocks: undefined,
+        nlink: Option.none(),
+        uid: Option.none(),
+        gid: Option.none(),
+        rdev: Option.none(),
+        blksize: Option.none(),
+        blocks: Option.none(),
       })),
-  });
+  } satisfies Partial<FileSystem.FileSystem>);
 
   const tailLayer = Layer.effect(Tail)(Tail.make).pipe(Layer.provide(mockFs));
 
   const layer = Layer.effect(LiveViewer)(LiveViewer.make).pipe(
     Layer.provide(Layer.succeed(GitRepoRoot, "/test-repo")),
     Layer.provide(tailLayer),
-    Layer.provide(mockFs),
+    Layer.provide(mockFs)
   );
 
   return { layer, files };
@@ -142,7 +144,9 @@ describe("LiveViewer", () => {
       yield* liveViewer.push(plan.id, makeRrwebBatch(3));
       yield* liveViewer.push(plan.id, { _tag: "Done" });
 
-      const payloads = yield* liveViewer.stream(plan.id).pipe(Stream.runCollect);
+      const payloads = yield* liveViewer
+        .stream(plan.id)
+        .pipe(Stream.runCollect);
 
       assert.strictEqual(payloads.length, 2);
       assert.strictEqual(payloads[0]._tag, "InitialPlan");
@@ -195,7 +199,9 @@ describe("LiveViewer", () => {
       yield* liveViewer.push(plan.id, makeRrwebBatch(3));
       yield* liveViewer.push(plan.id, { _tag: "Done" });
 
-      const payloads = yield* liveViewer.stream(plan.id).pipe(Stream.runCollect);
+      const payloads = yield* liveViewer
+        .stream(plan.id)
+        .pipe(Stream.runCollect);
 
       assert.strictEqual(payloads.length, 4);
       assert.strictEqual(payloads[0]._tag, "InitialPlan");

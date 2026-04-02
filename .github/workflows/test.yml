@@ -91,7 +91,7 @@ jobs:
           7. Legal pages — navigate to /terms, /privacy, and /security in sequence. Verify each page loads with text content.
           8. Mobile viewport — resize the viewport to 375x812, navigate to the homepage, verify the page renders without horizontal scrollbar and key content is visible.
           TESTPLAN
-          node apps/cli/dist/index.js --ci --output json --timeout 900000 -m \
+          node apps/cli/dist/index.js --ci --reporter json --timeout 900000 -m \
             "$(cat /tmp/expect-test-plan.md)" \
             > /tmp/expect-results/website.json 2>/tmp/expect-results/website.stderr.txt
 
@@ -137,7 +137,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_ACTIONS: ""
         run: |
-          node apps/cli/dist/index.js --ci --output json --timeout 900000 -m \
+          node apps/cli/dist/index.js --ci --reporter json --timeout 900000 -m \
             "Visit http://localhost:7681 which shows the expect CLI running in a web terminal (xterm.js). \
             This is an interactive terminal UI for a browser testing tool. Test the FULL workflow: \
             (1) Verify the TUI renders with a logo/header and input prompt. \

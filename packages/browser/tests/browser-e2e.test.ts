@@ -1,10 +1,10 @@
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import * as http from "node:http";
 import { Playwright } from "../src/playwright";
 import { Artifacts } from "../src/artifacts";
 
-const playwrightLayer = Playwright.layer.pipe(Layer.provide(Artifacts.layer));
+const playwrightLayer = Playwright.layer.pipe(Layer.provide(Artifacts.layerTest(() => {})));
 
 const run = <A>(effect: Effect.Effect<A, unknown, Playwright>) =>
   Effect.runPromise(effect.pipe(Effect.provide(playwrightLayer)));
@@ -16,7 +16,12 @@ const withSession = <A>(
   run(
     Effect.gen(function* () {
       const pw = yield* Playwright;
-      yield* pw.open(url, { waitUntil: "domcontentloaded" });
+      yield* pw.open({
+        headless: true,
+        browserProfile: Option.none(),
+        initialNavigation: Option.some({ url, waitUntil: "domcontentloaded" as const }),
+        cdpUrl: Option.none(),
+      });
       return yield* fn(pw);
     }).pipe(
       Effect.ensuring(
@@ -183,7 +188,7 @@ describe("browser e2e", () => {
         });
         expect(after.tree).toContain("Browser smoke");
 
-        const page = yield* pw.assertPageExists();
+        const page = yield* pw.getPage;
         expect(yield* Effect.tryPromise(() => page.locator("#workspace-name").inputValue())).toBe(
           "Browser smoke",
         );
@@ -196,7 +201,7 @@ describe("browser e2e", () => {
 
     await withSession(origin, (pw) =>
       Effect.gen(function* () {
-        const page = yield* pw.assertPageExists();
+        const page = yield* pw.getPage;
         yield* Effect.tryPromise(() => page.locator("#workspace-name").fill("Browser smoke"));
 
         const snapshot = yield* pw.snapshot({ interactive: true });
@@ -238,7 +243,7 @@ describe("browser e2e", () => {
         expect(apiRequest?.body).toContain(`"workspaceName":"Browser smoke"`);
         expect(apiRequest?.body).toContain(`"activeWorkspace":"beta"`);
 
-        const savedSnapshot = yield* pw.snapshot();
+        const savedSnapshot = yield* pw.snapshot({});
         expect(savedSnapshot.tree).toContain(`paragraph: beta`);
         expect(savedSnapshot.tree).toContain(`paragraph: Saved Browser smoke for beta`);
       }),
@@ -284,7 +289,7 @@ describe("browser e2e", () => {
   it("waits for client-side navigation to settle after a click", async () => {
     await withSession(origin, (pw) =>
       Effect.gen(function* () {
-        const page = yield* pw.assertPageExists();
+        const page = yield* pw.getPage;
         const urlBefore = page.url();
 
         yield* Effect.tryPromise(() => page.getByRole("button", { name: "Continue" }).click());
@@ -292,113 +297,9 @@ describe("browser e2e", () => {
 
         expect(page.url()).toBe(`${origin}/done`);
 
-        const snapshot = yield* pw.snapshot();
+        const snapshot = yield* pw.snapshot({});
         expect(snapshot.tree).toContain(`heading "Setup complete"`);
       }),
     );
-  });
-});
-
-const tryLaunchEngine = async (engineName: BrowserEngine, testOrigin: string) => {
-  try {
-    const session = await runBrowser((browser) =>
-      browser.createPage(testOrigin, { browserType: engineName, waitUntil: "domcontentloaded" }),
-    );
-    return session;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (message.includes("Executable doesn't exist")) return undefined;
-    throw error;
-  }
-};
-
-describe("cross-browser engine support", () => {
-  let server: http.Server;
-  let origin: string;
-
-  beforeAll(async () => {
-    const app = await startBrowserApp();
-    server = app.server;
-    origin = app.origin;
-  });
-
-  afterAll(async () => {
-    await new Promise<void>((resolve) => {
-      server.close(() => resolve());
-    });
-  });
-
-  it("launches webkit and snapshots the page", async () => {
-    const session = await tryLaunchEngine("webkit", origin);
-    if (!session) return;
-
-    try {
-      expect(session.page.url()).toBe(`${origin}/`);
-
-      const snapshot = await runBrowser((browser) => browser.snapshot(session.page));
-      expect(snapshot.tree).toContain(`heading "Workspace setup"`);
-      expect(snapshot.tree).toContain(`button "Save settings"`);
-    } finally {
-      await session.browser.close();
-    }
-  });
-
-  it("launches firefox and snapshots the page", async () => {
-    const session = await tryLaunchEngine("firefox", origin);
-    if (!session) return;
-
-    try {
-      expect(session.page.url()).toBe(`${origin}/`);
-
-      const snapshot = await runBrowser((browser) => browser.snapshot(session.page));
-      expect(snapshot.tree).toContain(`heading "Workspace setup"`);
-      expect(snapshot.tree).toContain(`button "Save settings"`);
-    } finally {
-      await session.browser.close();
-    }
-  });
-
-  it("webkit session supports interaction via act", async () => {
-    const session = await tryLaunchEngine("webkit", origin);
-    if (!session) return;
-
-    try {
-      const snapshot = await runBrowser((browser) =>
-        browser.snapshot(session.page, { interactive: true }),
-      );
-      const nameRef = Object.keys(snapshot.refs).find(
-        (key) =>
-          snapshot.refs[key].role === "textbox" && snapshot.refs[key].name === "Workspace name",
-      );
-      expect(nameRef).toBeDefined();
-
-      const after = await runBrowser((browser) =>
-        browser.act(session.page, nameRef!, (locator) => locator.fill("WebKit test"), {
-          interactive: true,
-        }),
-      );
-      expect(after.tree).toContain("WebKit test");
-    } finally {
-      await session.browser.close();
-    }
-  });
-
-  it("can switch between chromium and webkit sessions", async () => {
-    const chromiumSession = await runBrowser((browser) =>
-      browser.createPage(origin, { waitUntil: "domcontentloaded" }),
-    );
-    const chromiumSnapshot = await runBrowser((browser) => browser.snapshot(chromiumSession.page));
-    expect(chromiumSnapshot.tree).toContain(`heading "Workspace setup"`);
-    await chromiumSession.browser.close();
-
-    const webkitSession = await tryLaunchEngine("webkit", origin);
-    if (!webkitSession) return;
-
-    try {
-      const webkitSnapshot = await runBrowser((browser) => browser.snapshot(webkitSession.page));
-      expect(webkitSnapshot.tree).toContain(`heading "Workspace setup"`);
-    } finally {
-      await webkitSession.browser.close();
-    }
   });
 });
