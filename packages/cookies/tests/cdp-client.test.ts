@@ -1,4 +1,4 @@
-import { describe, it, assert } from "@effect/vitest";
+import { describe, it, assert } from "vite-plus/test";
 import { Effect, Layer, Option } from "effect";
 import { Browsers } from "../src/browser-detector";
 import { Cookies } from "../src/cookies";
@@ -8,63 +8,78 @@ const FIVE_MINUTES_MS = 300_000;
 
 const TestLayer = Layer.mergeAll(layerLive, Cookies.layer);
 
+const run = <A, E>(effect: Effect.Effect<A, E, Browsers | Cookies>) =>
+  Effect.runPromise(effect.pipe(Effect.scoped, Effect.provide(TestLayer)));
+
 describe("CdpClient", () => {
-  it.effect(
+  it(
     "default system browser is detected",
     () =>
-      Effect.gen(function* () {
-        const browsers = yield* Browsers;
-        const defaultBrowser = yield* browsers.defaultBrowser();
-        assert.isTrue(Option.isSome(defaultBrowser));
-      }).pipe(Effect.scoped, Effect.provide(TestLayer)),
-    { timeout: FIVE_MINUTES_MS },
+      run(
+        Effect.gen(function* () {
+          const browsers = yield* Browsers;
+          const defaultBrowser = yield* browsers.defaultBrowser();
+          assert.isTrue(Option.isSome(defaultBrowser));
+        }),
+      ),
+    FIVE_MINUTES_MS,
   );
 
-  it.effect(
+  it(
     "all profiles are listed",
     () =>
-      Effect.gen(function* () {
-        const browsers = yield* Browsers;
-        const allBrowsers = yield* browsers.list;
-        assert.isAbove(allBrowsers.length, 0);
-      }).pipe(Effect.scoped, Effect.provide(TestLayer)),
-    { timeout: FIVE_MINUTES_MS },
+      run(
+        Effect.gen(function* () {
+          const browsers = yield* Browsers;
+          const allBrowsers = yield* browsers.list;
+          assert.isAbove(allBrowsers.length, 0);
+        }),
+      ),
+    FIVE_MINUTES_MS,
   );
 
-  it.effect(
+  it(
     "no profile named System Profile",
     () =>
-      Effect.gen(function* () {
-        const browsers = yield* Browsers;
-        const allBrowsers = yield* browsers.list;
-        const systemProfiles = allBrowsers.filter(
-          (browser) =>
-            browser._tag === "ChromiumBrowser" && browser.profileName === "System Profile",
-        );
-        assert.strictEqual(systemProfiles.length, 0, "System Profile should be filtered out");
-      }).pipe(Effect.scoped, Effect.provide(TestLayer)),
-    { timeout: FIVE_MINUTES_MS },
+      run(
+        Effect.gen(function* () {
+          const browsers = yield* Browsers;
+          const allBrowsers = yield* browsers.list;
+          const systemProfiles = allBrowsers.filter(
+            (browser) =>
+              browser._tag === "ChromiumBrowser" && browser.profileName === "System Profile",
+          );
+          assert.strictEqual(systemProfiles.length, 0, "System Profile should be filtered out");
+        }),
+      ),
+    FIVE_MINUTES_MS,
   );
 
-  it.live(
+  it(
     "each profile has at least 5 cookies",
     () =>
-      Effect.gen(function* () {
-        const browsers = yield* Browsers;
-        const cookies = yield* Cookies;
-        const allBrowsers = yield* browsers.list;
+      run(
+        Effect.gen(function* () {
+          const browsers = yield* Browsers;
+          const cookies = yield* Cookies;
+          const allBrowsers = yield* browsers.list;
 
-        for (const browser of allBrowsers) {
-          const label =
-            browser._tag === "ChromiumBrowser"
-              ? `${browser.key}/${browser.profileName}`
-              : browser._tag === "FirefoxBrowser"
-                ? `firefox/${browser.profileName}`
-                : "safari";
-          const result = yield* cookies.extract(browser);
-          assert.isAbove(result.length, 4, `${label}: expected > 4 cookies, got ${result.length}`);
-        }
-      }).pipe(Effect.scoped, Effect.provide(TestLayer)),
-    { timeout: FIVE_MINUTES_MS },
+          for (const browser of allBrowsers) {
+            const label =
+              browser._tag === "ChromiumBrowser"
+                ? `${browser.key}/${browser.profileName}`
+                : browser._tag === "FirefoxBrowser"
+                  ? `firefox/${browser.profileName}`
+                  : "safari";
+            const result = yield* cookies.extract(browser);
+            assert.isAbove(
+              result.length,
+              4,
+              `${label}: expected > 4 cookies, got ${result.length}`,
+            );
+          }
+        }),
+      ),
+    FIVE_MINUTES_MS,
   );
 });

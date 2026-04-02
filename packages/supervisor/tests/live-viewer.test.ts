@@ -57,7 +57,7 @@ const makeTestLayer = () => {
         [...files.keys()]
           .filter((key) => key.startsWith(dirPath + "/"))
           .map((key) => key.slice(dirPath.length + 1))
-          .filter((name) => !name.includes("/"))
+          .filter((name) => !name.includes("/")),
       ),
     stream: (filePath: string, options) => {
       const content = files.get(filePath);
@@ -92,7 +92,7 @@ const makeTestLayer = () => {
   const layer = Layer.effect(LiveViewer)(LiveViewer.make).pipe(
     Layer.provide(Layer.succeed(GitRepoRoot, "/test-repo")),
     Layer.provide(tailLayer),
-    Layer.provide(mockFs)
+    Layer.provide(mockFs),
   );
 
   return { layer, files };
@@ -144,9 +144,7 @@ describe("LiveViewer", () => {
       yield* liveViewer.push(plan.id, makeRrwebBatch(3));
       yield* liveViewer.push(plan.id, { _tag: "Done" });
 
-      const payloads = yield* liveViewer
-        .stream(plan.id)
-        .pipe(Stream.runCollect);
+      const payloads = yield* liveViewer.stream(plan.id).pipe(Stream.runCollect);
 
       assert.strictEqual(payloads.length, 2);
       assert.strictEqual(payloads[0]._tag, "InitialPlan");
@@ -199,9 +197,7 @@ describe("LiveViewer", () => {
       yield* liveViewer.push(plan.id, makeRrwebBatch(3));
       yield* liveViewer.push(plan.id, { _tag: "Done" });
 
-      const payloads = yield* liveViewer
-        .stream(plan.id)
-        .pipe(Stream.runCollect);
+      const payloads = yield* liveViewer.stream(plan.id).pipe(Stream.runCollect);
 
       assert.strictEqual(payloads.length, 4);
       assert.strictEqual(payloads[0]._tag, "InitialPlan");

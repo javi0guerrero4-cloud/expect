@@ -1,6 +1,6 @@
 import { Browsers, Cookies, layerLive } from "@expect/cookies";
 import type { Browser as BrowserProfile, Cookie, ExtractionError } from "@expect/cookies";
-import { chromium } from "playwright";
+import { chromium, webkit, firefox } from "playwright";
 import type {
   Browser as PlaywrightBrowser,
   BrowserContext,
@@ -144,6 +144,7 @@ const injectOverlayLabels = (page: Page, labels: Array<{ label: number; x: numbe
 
 export interface CreateSessionOptions {
   headless: boolean;
+  browserOverride?: "chromium" | "webkit" | "firefox";
   cdpUrl: Option.Option<string>;
   /** @note(rasmus): optional profile to use */
   browserProfile: Option.Option<BrowserProfile>;
@@ -186,15 +187,18 @@ export class Playwright extends ServiceMap.Service<Playwright>()("@browser/Playw
           }
 
           yield* Effect.logInfo("1");
+          const engine = options.browserOverride ?? "chromium";
           const browser = yield* Effect.acquireRelease(
             Effect.tryPromise({
-              try: () =>
-                cdpUrl._tag === "None"
-                  ? chromium.launch({
-                      headless: headless,
-                      args: headless ? HEADLESS_CHROMIUM_ARGS : [],
-                    })
-                  : chromium.connectOverCDP(cdpUrl.value),
+              try: () => {
+                if (cdpUrl._tag === "Some") return chromium.connectOverCDP(cdpUrl.value);
+                if (engine === "webkit") return webkit.launch({ headless });
+                if (engine === "firefox") return firefox.launch({ headless });
+                return chromium.launch({
+                  headless,
+                  args: headless ? HEADLESS_CHROMIUM_ARGS : [],
+                });
+              },
               catch: (cause) => new BrowserLaunchError({ cause }),
             }),
             (browser) =>

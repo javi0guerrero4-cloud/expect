@@ -117,9 +117,13 @@ export const layerMcpServer = Layer.effectDiscard(
             .describe(
               "CDP WebSocket endpoint URL to connect to an existing Chrome instance (e.g. 'ws://localhost:9222/devtools/browser/...'). Use 'auto' to auto-discover a running Chrome.",
             ),
+          browser: z
+            .enum(["chromium", "webkit", "firefox"])
+            .optional()
+            .describe("Browser engine to launch (default: chromium)."),
         },
       },
-      ({ url, headed, cookies, waitUntil, cdp }, { signal }) =>
+      ({ url, headed, cookies, waitUntil, cdp, browser: browserOverride }, { signal }) =>
         Effect.gen(function* () {
           const pw = yield* Playwright;
           if (pw.hasSession()) {
@@ -129,6 +133,7 @@ export const layerMcpServer = Layer.effectDiscard(
 
           yield* pw.open({
             headless: !headed,
+            browserOverride,
             browserProfile,
             initialNavigation: Option.some({
               url,
@@ -139,7 +144,8 @@ export const layerMcpServer = Layer.effectDiscard(
                 ? yield* autoDiscoverCdp().pipe(Effect.option)
                 : Option.fromNullishOr(cdp),
           });
-          return textResult(`Opened ${url}`);
+          const browserSuffix = browserOverride ? ` [${browserOverride}]` : "";
+          return textResult(`Opened ${url}${browserSuffix}`);
         }).pipe((effect) =>
           run(effect, {
             signal,

@@ -24,7 +24,8 @@ const mockGitLayer = Layer.mock(Git, {
   getDiffPreview: () => Effect.succeed(""),
   getRecentCommits: () => Effect.succeed([]),
   getCommitSummary: () => Effect.succeed({ hash: "", shortHash: "", subject: "" }),
-  getState: () => Effect.succeed({ isGitRepo: true, hasUntestedChanges: false, workingTreeFileStats: [] }) as any,
+  getState: () =>
+    Effect.succeed({ isGitRepo: true, hasUntestedChanges: false, workingTreeFileStats: [] }) as any,
   computeFingerprint: () => Effect.succeed(""),
   saveTestedFingerprint: () => Effect.void,
 });
