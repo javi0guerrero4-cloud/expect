@@ -1,9 +1,20 @@
-export type { SavedFlow, SavedFlowStep } from "@expect/shared/models";
+type SavedFlowStep = {
+  id: string;
+  title: string;
+  instruction: string;
+  expectedOutcome: string;
+};
 
-export interface SavedFlowEnvironment {
+export interface SavedFlow {
+  title: string;
+  userInstruction: string;
+  steps: SavedFlowStep[];
+}
+
+type SavedFlowEnvironment = {
   baseUrl: string;
   cookies: boolean;
-}
+};
 
 export interface SavedFlowFileData {
   formatVersion: number;
