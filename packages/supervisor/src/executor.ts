@@ -6,15 +6,7 @@ import {
   Agent,
   AgentStreamOptions,
 } from "@expect/agent";
-import {
-  Effect,
-  FileSystem,
-  Layer,
-  Option,
-  Schema,
-  ServiceMap,
-  Stream,
-} from "effect";
+import { Effect, FileSystem, Layer, Option, Schema, ServiceMap, Stream } from "effect";
 import { LiveViewer } from "./live-viewer";
 import { OutputReporter } from "./output-reporter";
 import {
@@ -47,22 +39,22 @@ import {
 } from "./constants";
 
 const encodeSessionUpdate = Schema.encodeEffect(
-  Schema.fromJsonString(Schema.toCodecJson(AcpSessionUpdate))
+  Schema.fromJsonString(Schema.toCodecJson(AcpSessionUpdate)),
 );
 
 const encodeBrowserProfile = Schema.encodeEffect(BrowserJson);
 
-export class ExecutionError extends Schema.ErrorClass<ExecutionError>(
-  "@supervisor/ExecutionError"
-)({
-  _tag: Schema.tag("ExecutionError"),
-  reason: Schema.Union([
-    AcpStreamError,
-    AcpSessionCreateError,
-    AcpProviderUnauthenticatedError,
-    AcpProviderUsageLimitError,
-  ]),
-}) {
+export class ExecutionError extends Schema.ErrorClass<ExecutionError>("@supervisor/ExecutionError")(
+  {
+    _tag: Schema.tag("ExecutionError"),
+    reason: Schema.Union([
+      AcpStreamError,
+      AcpSessionCreateError,
+      AcpProviderUnauthenticatedError,
+      AcpProviderUsageLimitError,
+    ]),
+  },
+) {
   displayName = this.reason.displayName ?? `Browser testing failed`;
   message = this.reason.message;
 }
@@ -76,9 +68,7 @@ export interface ExecuteOptions {
   readonly savedFlow?: SavedFlow;
   readonly learnings?: string;
   readonly testCoverage?: TestCoverageReport;
-  readonly onConfigOptions?: (
-    configOptions: readonly AcpConfigOption[]
-  ) => void;
+  readonly onConfigOptions?: (configOptions: readonly AcpConfigOption[]) => void;
   readonly modelPreference?: { configId: string; value: string };
   readonly devServerHints?: readonly DevServerHint[];
   readonly captureFixturePath?: string;
@@ -89,199 +79,176 @@ interface ExecutorAccumState {
   readonly allTerminalSince: number | undefined;
 }
 
-const resolveTerminalTimestamp = (
-  executed: ExecutedTestPlan,
-  previous: number | undefined
-) => {
+const resolveTerminalTimestamp = (executed: ExecutedTestPlan, previous: number | undefined) => {
   if (!executed.allStepsTerminal) return undefined;
   return previous ?? Date.now();
 };
 
-export class Executor extends ServiceMap.Service<Executor>()(
-  "@supervisor/Executor",
-  {
-    make: Effect.gen(function* () {
-      const agent = yield* Agent;
-      const git = yield* Git;
-      const liveViewer = yield* LiveViewer;
-      const outputReporter = yield* OutputReporter;
-      const fileSystem = yield* FileSystem.FileSystem;
-      const planId = yield* CurrentPlanId;
+export class Executor extends ServiceMap.Service<Executor>()("@supervisor/Executor", {
+  make: Effect.gen(function* () {
+    const agent = yield* Agent;
+    const git = yield* Git;
+    const liveViewer = yield* LiveViewer;
+    const outputReporter = yield* OutputReporter;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const planId = yield* CurrentPlanId;
 
-      const gatherContext = Effect.fn("Executor.gatherContext")(function* (
-        changesFor: ChangesFor
-      ) {
-        yield* Effect.annotateCurrentSpan({ changesFor: changesFor._tag });
+    const gatherContext = Effect.fn("Executor.gatherContext")(function* (changesFor: ChangesFor) {
+      yield* Effect.annotateCurrentSpan({ changesFor: changesFor._tag });
 
-        const currentBranch = yield* git.getCurrentBranch;
-        const mainBranch = yield* git.getMainBranch;
-        const changedFiles = yield* git.getChangedFiles(changesFor);
-        const diffPreview = yield* git.getDiffPreview(changesFor);
+      const currentBranch = yield* git.getCurrentBranch;
+      const mainBranch = yield* git.getMainBranch;
+      const changedFiles = yield* git.getChangedFiles(changesFor);
+      const diffPreview = yield* git.getDiffPreview(changesFor);
 
-        const commitRange =
-          changesFor._tag === "Branch" || changesFor._tag === "Changes"
-            ? `${changesFor.mainBranch}..HEAD`
-            : changesFor._tag === "Commit"
+      const commitRange =
+        changesFor._tag === "Branch" || changesFor._tag === "Changes"
+          ? `${changesFor.mainBranch}..HEAD`
+          : changesFor._tag === "Commit"
             ? `-1 ${changesFor.hash}`
             : `HEAD~${EXECUTION_RECENT_COMMIT_LIMIT}..HEAD`;
 
-        const recentCommits = yield* git.getRecentCommits(commitRange);
+      const recentCommits = yield* git.getRecentCommits(commitRange);
 
-        yield* Effect.logDebug("Execution context gathered", {
-          currentBranch,
-          mainBranch,
-          changedFileCount: changedFiles.length,
-          commitCount: recentCommits.length,
-          diffPreviewLength: diffPreview.length,
-        });
-
-        return {
-          currentBranch,
-          mainBranch,
-          changedFiles: changedFiles.slice(
-            0,
-            EXECUTION_CONTEXT_FILE_LIMIT
-          ) as ChangedFile[],
-          recentCommits: recentCommits.slice(
-            0,
-            EXECUTION_RECENT_COMMIT_LIMIT
-          ) as CommitSummary[],
-          diffPreview,
-        };
+      yield* Effect.logDebug("Execution context gathered", {
+        currentBranch,
+        mainBranch,
+        changedFileCount: changedFiles.length,
+        commitCount: recentCommits.length,
+        diffPreviewLength: diffPreview.length,
       });
 
-      const execute = Effect.fn("Executor.execute")(function* (
-        options: ExecuteOptions
-      ) {
-        yield* Effect.annotateCurrentSpan({
-          changesFor: options.changesFor._tag,
-          isHeadless: options.isHeadless,
+      return {
+        currentBranch,
+        mainBranch,
+        changedFiles: changedFiles.slice(0, EXECUTION_CONTEXT_FILE_LIMIT) as ChangedFile[],
+        recentCommits: recentCommits.slice(0, EXECUTION_RECENT_COMMIT_LIMIT) as CommitSummary[],
+        diffPreview,
+      };
+    });
+
+    const execute = Effect.fn("Executor.execute")(function* (options: ExecuteOptions) {
+      yield* Effect.annotateCurrentSpan({
+        changesFor: options.changesFor._tag,
+        isHeadless: options.isHeadless,
+      });
+      yield* Effect.logInfo("Execution started", {
+        instructionLength: options.instruction.length,
+        changesFor: options.changesFor._tag,
+        isHeadless: options.isHeadless,
+        cookieBrowserCount: options.cookieImportProfiles.length,
+      });
+
+      const context = yield* gatherContext(options.changesFor);
+
+      const systemPrompt = buildExecutionSystemPrompt();
+
+      const prompt = buildExecutionPrompt({
+        userInstruction: options.instruction,
+        scope: options.changesFor._tag,
+        currentBranch: context.currentBranch,
+        mainBranch: context.mainBranch,
+        changedFiles: context.changedFiles,
+        recentCommits: context.recentCommits,
+        diffPreview: context.diffPreview,
+        baseUrl: options.baseUrl,
+        isHeadless: options.isHeadless,
+        cookieImportProfiles: options.cookieImportProfiles,
+        savedFlow: options.savedFlow,
+        learnings: options.learnings,
+        testCoverage: options.testCoverage,
+        devServerHints: options.devServerHints,
+      });
+
+      const syntheticPlan = new TestPlan({
+        id: planId,
+        changesFor: options.changesFor,
+        currentBranch: context.currentBranch,
+        diffPreview: context.diffPreview,
+        fileStats: [],
+        instruction: options.instruction,
+        baseUrl: options.baseUrl ? Option.some(options.baseUrl) : Option.none(),
+        isHeadless: options.isHeadless,
+        cookieImportProfiles: options.cookieImportProfiles,
+        testCoverage: options.testCoverage ? Option.some(options.testCoverage) : Option.none(),
+        title: options.instruction,
+        rationale: "Direct execution",
+        steps: [],
+      });
+
+      const initial = new ExecutedTestPlan({
+        ...syntheticPlan,
+        events: [new RunStarted({ plan: syntheticPlan })],
+      });
+
+      yield* liveViewer.push(planId, {
+        _tag: "InitialPlan",
+        plan: syntheticPlan,
+      });
+
+      const mcpEnv: Array<{ name: string; value: string }> = [];
+      if (options.cookieImportProfiles.length > 0) {
+        const profileJson = yield* encodeBrowserProfile(options.cookieImportProfiles[0]).pipe(
+          Effect.orDie,
+        );
+        mcpEnv.push({
+          name: EXPECT_BROWSER_PROFILE_ENV_NAME,
+          value: profileJson,
         });
-        yield* Effect.logInfo("Execution started", {
-          instructionLength: options.instruction.length,
-          changesFor: options.changesFor._tag,
-          isHeadless: options.isHeadless,
-          cookieBrowserCount: options.cookieImportProfiles.length,
-        });
+      }
 
-        const context = yield* gatherContext(options.changesFor);
+      yield* Effect.logInfo("Agent stream starting", {
+        planId,
+        promptLength: prompt.length,
+        mcpEnvCount: mcpEnv.length,
+      });
 
-        const systemPrompt = buildExecutionSystemPrompt();
+      const streamOptions = new AgentStreamOptions({
+        cwd: process.cwd(),
+        sessionId: Option.none(),
+        prompt,
+        systemPrompt: Option.some(systemPrompt),
+        mcpEnv,
+        modelPreference: options.modelPreference,
+      });
 
-        const prompt = buildExecutionPrompt({
-          userInstruction: options.instruction,
-          scope: options.changesFor._tag,
-          currentBranch: context.currentBranch,
-          mainBranch: context.mainBranch,
-          changedFiles: context.changedFiles,
-          recentCommits: context.recentCommits,
-          diffPreview: context.diffPreview,
-          baseUrl: options.baseUrl,
-          isHeadless: options.isHeadless,
-          cookieImportProfiles: options.cookieImportProfiles,
-          savedFlow: options.savedFlow,
-          learnings: options.learnings,
-          testCoverage: options.testCoverage,
-          devServerHints: options.devServerHints,
-        });
-
-        const syntheticPlan = new TestPlan({
-          id: planId,
-          changesFor: options.changesFor,
-          currentBranch: context.currentBranch,
-          diffPreview: context.diffPreview,
-          fileStats: [],
-          instruction: options.instruction,
-          baseUrl: options.baseUrl
-            ? Option.some(options.baseUrl)
-            : Option.none(),
-          isHeadless: options.isHeadless,
-          cookieImportProfiles: options.cookieImportProfiles,
-          testCoverage: options.testCoverage
-            ? Option.some(options.testCoverage)
-            : Option.none(),
-          title: options.instruction,
-          rationale: "Direct execution",
-          steps: [],
-        });
-
-        const initial = new ExecutedTestPlan({
-          ...syntheticPlan,
-          events: [new RunStarted({ plan: syntheticPlan })],
-        });
-
-        yield* liveViewer.push(planId, {
-          _tag: "InitialPlan",
-          plan: syntheticPlan,
-        });
-
-        const mcpEnv: Array<{ name: string; value: string }> = [];
-        if (options.cookieImportProfiles.length > 0) {
-          const profileJson = yield* encodeBrowserProfile(
-            options.cookieImportProfiles[0]
-          ).pipe(Effect.orDie);
-          mcpEnv.push({
-            name: EXPECT_BROWSER_PROFILE_ENV_NAME,
-            value: profileJson,
-          });
-        }
-
-        yield* Effect.logInfo("Agent stream starting", {
-          planId,
-          promptLength: prompt.length,
-          mcpEnvCount: mcpEnv.length,
-        });
-
-        const streamOptions = new AgentStreamOptions({
-          cwd: process.cwd(),
-          sessionId: Option.none(),
-          prompt,
-          systemPrompt: Option.some(systemPrompt),
-          mcpEnv,
-          modelPreference: options.modelPreference,
-        });
-
-        return agent.stream(streamOptions).pipe(
-          Stream.tap((update) => {
-            /* if (update.sessionUpdate === "tool_call_update") {
+      return agent.stream(streamOptions).pipe(
+        Stream.tap((update) => {
+          /* if (update.sessionUpdate === "tool_call_update") {
               return Effect.logDebug(
                 `Tool call update: ${JSON.stringify(update, null, 2)}`
               );
               } */
-            if (update.sessionUpdate === "tool_call") {
-              return Effect.logDebug(`Tool call: ${update.title}`);
-            }
-            const callback = options.onConfigOptions;
-            if (update.sessionUpdate === "config_option_update" && callback) {
-              return Effect.sync(() => callback(update.configOptions));
-            }
-            return Effect.void;
-          }),
-          Stream.tap((update) =>
-            liveViewer.push(planId, { _tag: "SessionUpdate", update })
-          ),
-          Stream.mapAccum(
-            () => initial,
-            (executed, part) => {
-              const next = executed.addEvent(part);
-              return [next, [next]] as const;
-            }
-          ),
-          Stream.tap((executed) => outputReporter.onExecutedPlan(executed)),
-          Stream.takeUntil((executed) => executed.hasRunFinished),
-          Stream.mapError((reason) => new ExecutionError({ reason })),
-          Stream.ensuring(liveViewer.push(planId, { _tag: "Done" }))
-        );
-      },
-      Stream.unwrap);
+          if (update.sessionUpdate === "tool_call") {
+            return Effect.logDebug(`Tool call: ${update.title}`);
+          }
+          const callback = options.onConfigOptions;
+          if (update.sessionUpdate === "config_option_update" && callback) {
+            return Effect.sync(() => callback(update.configOptions));
+          }
+          return Effect.void;
+        }),
+        Stream.tap((update) => liveViewer.push(planId, { _tag: "SessionUpdate", update })),
+        Stream.mapAccum(
+          () => initial,
+          (executed, part) => {
+            const next = executed.addEvent(part);
+            return [next, [next]] as const;
+          },
+        ),
+        Stream.tap((executed) => outputReporter.onExecutedPlan(executed)),
+        Stream.takeUntil((executed) => executed.hasRunFinished),
+        Stream.mapError((reason) => new ExecutionError({ reason })),
+        Stream.ensuring(liveViewer.push(planId, { _tag: "Done" })),
+      );
+    }, Stream.unwrap);
 
-      return { execute } as const;
-    }),
-  }
-) {
+    return { execute } as const;
+  }),
+}) {
   static layer = Layer.effect(this)(this.make).pipe(
     Layer.provide(LiveViewer.layer),
     Layer.provide(NodeServices.layer),
-    Layer.provide(Git.layer)
+    Layer.provide(Git.layer),
   );
 }

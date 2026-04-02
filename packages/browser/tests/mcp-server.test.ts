@@ -53,7 +53,9 @@ beforeAll(async () => {
 
   const testLayer = layerMcpServer.pipe(
     Layer.provide(Layer.succeed(McpTransport, serverTransport)),
-    Layer.provide(ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ EXPECT_PLAN_ID: "test-plan" }))),
+    Layer.provide(
+      ConfigProvider.layerAdd(ConfigProvider.fromUnknown({ EXPECT_PLAN_ID: "test-plan" })),
+    ),
     Layer.provide(NodeServices.layer),
   );
 
@@ -61,10 +63,7 @@ beforeAll(async () => {
   mcpClient = new Client({ name: "test-client", version: "0.0.1" });
 
   // Build the runtime (starts MCP server) and connect client concurrently
-  await Promise.all([
-    runtime.runPromise(Effect.void),
-    mcpClient.connect(clientTransport),
-  ]);
+  await Promise.all([runtime.runPromise(Effect.void), mcpClient.connect(clientTransport)]);
 }, 30_000);
 
 afterAll(async () => {

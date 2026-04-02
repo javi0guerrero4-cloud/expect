@@ -18,7 +18,8 @@ export const useProjectPreferencesStore = create<ProjectPreferencesStore>()(
   persist(
     (set) => ({
       cookieImportProfiles: [],
-      setCookieImportProfiles: (profiles: readonly Browser[]) => set({ cookieImportProfiles: profiles }),
+      setCookieImportProfiles: (profiles: readonly Browser[]) =>
+        set({ cookieImportProfiles: profiles }),
       clearCookieImportProfiles: () => set({ cookieImportProfiles: [] }),
       lastBaseUrl: undefined,
       setLastBaseUrl: (url: string | undefined) => set({ lastBaseUrl: url }),
