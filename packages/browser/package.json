@@ -6,8 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./mcp": "./src/mcp/index.ts",
-    "./cli": "./src/mcp/start.ts",
-    "./runtime": "./src/runtime/index.ts"
+    "./cli": "./src/mcp/start.ts"
   },
   "scripts": {
     "build": "node scripts/build-runtime.js",
