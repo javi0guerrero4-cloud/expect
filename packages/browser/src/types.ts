@@ -80,7 +80,3 @@ export interface SnapshotDiff {
   changed: boolean;
 }
 
-export interface CollectResult {
-  readonly events: ReadonlyArray<eventWithTime>;
-  readonly total: number;
-}
