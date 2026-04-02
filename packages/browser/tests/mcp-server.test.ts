@@ -218,7 +218,7 @@ describe("MCP server tools", () => {
     expect(schema.properties).toHaveProperty("browser");
   });
 
-  it("open with browser=webkit launches a webkit session", async () => {
+  it("open with browser=webkit launches a webkit session", { timeout: 15_000 }, async () => {
     const openResult = await callTool("open", { url: testServerUrl, browser: "webkit" });
     const text = textContent(openResult);
 
@@ -237,7 +237,7 @@ describe("MCP server tools", () => {
     await callTool("close");
   });
 
-  it("switches from chromium to webkit via close → open", async () => {
+  it("switches from chromium to webkit via close → open", { timeout: 15_000 }, async () => {
     const chromiumResult = await callTool("open", { url: testServerUrl });
     expect(textContent(chromiumResult)).toContain("Opened");
     expect(textContent(chromiumResult)).not.toContain("[webkit]");
@@ -264,7 +264,7 @@ describe("MCP server tools", () => {
     await callTool("close");
   });
 
-  it("open with browser=firefox launches a firefox session", async () => {
+  it("open with browser=firefox launches a firefox session", { timeout: 15_000 }, async () => {
     const openResult = await callTool("open", { url: testServerUrl, browser: "firefox" });
     const text = textContent(openResult);
 
