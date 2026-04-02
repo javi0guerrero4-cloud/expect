@@ -4,7 +4,8 @@ import { ChangesFor, Git, TestCoverage } from "@expect/supervisor";
 import type { ChangedFile, TestCoverageReport } from "@expect/shared/models";
 import type { GitState } from "@expect/shared/models";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { TEST_COVERAGE_TIMEOUT_MS } from "../constants";
+
+const TEST_COVERAGE_TIMEOUT_MS = 15_000;
 
 const deduplicateChangedFiles = (files: ChangedFile[]): ChangedFile[] => {
   const seen = new Set<string>();

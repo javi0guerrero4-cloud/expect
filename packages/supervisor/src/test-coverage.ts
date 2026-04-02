@@ -5,6 +5,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { ChangedFile, TestCoverageReport } from "@expect/shared/models";
 import { GitRepoRoot } from "./git/git";
 import { SKIP_DIRECTORIES, SOURCE_EXTENSIONS, TEST_FILE_SCAN_LIMIT } from "./constants";
+import { isTestFile } from "./is-test-file";
 
 const IMPORT_PATTERNS = [
   /from\s+["']([^"']+)["']/g,
@@ -12,8 +13,6 @@ const IMPORT_PATTERNS = [
   /require\s*\(\s*["']([^"']+)["']\s*\)/g,
 ];
 
-const TEST_FILE_PATTERN = /\.(?:test|spec|e2e)\.(?:ts|tsx|js|jsx|mts|mjs|cts|cjs)$/;
-const TEST_DIRECTORY_PATTERN = /(?:^|[/\\])(?:__tests?__|tests?)[/\\]/;
 const SOURCE_EXTENSION_PATTERN = /\.(?:ts|tsx|js|jsx|mts|mjs|cts|cjs)$/;
 
 const isSourceFile = (filePath: string): boolean => {
@@ -24,12 +23,6 @@ const isSourceFile = (filePath: string): boolean => {
 const isInSkippedDirectory = (filePath: string): boolean => {
   const segments = filePath.split(/[/\\]/);
   return segments.some((segment) => SKIP_DIRECTORIES.has(segment));
-};
-
-export const isTestFile = (filePath: string): boolean => {
-  if (TEST_FILE_PATTERN.test(filePath)) return true;
-  if (TEST_DIRECTORY_PATTERN.test(filePath) && SOURCE_EXTENSION_PATTERN.test(filePath)) return true;
-  return false;
 };
 
 const extractImportSpecifiers = (content: string): string[] => {

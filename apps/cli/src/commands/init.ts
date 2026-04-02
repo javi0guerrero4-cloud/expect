@@ -19,8 +19,6 @@ import {
   tryRun,
 } from "./init-utils";
 
-export { detectAvailableAgents };
-
 interface InstallCommand {
   binary: string;
   args: readonly string[];
@@ -195,3 +193,4 @@ export const runInit = async (options: InitOptions = {}) => {
   logger.success("Setup complete!");
   logUsageGuide();
 };
+

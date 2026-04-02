@@ -41,6 +41,7 @@ export {
   Watch,
   WatchAssessmentError,
   WatchEvent,
-  type WatchDecision,
   type WatchOptions,
 } from "./watch";
+export type { WatchDecision } from "./parse-assessment-response";
+export { parseAssessmentResponse } from "./parse-assessment-response";

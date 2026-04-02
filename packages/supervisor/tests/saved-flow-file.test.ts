@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   formatSavedFlowFile,
-  formatSavedFlowFrontmatter,
   parseSavedFlowFile,
 } from "../src/saved-flow-file";
+import { formatSavedFlowFrontmatter } from "../src/format-saved-flow-frontmatter";
 import type { SavedFlowFileData } from "../src/types";
 
 const savedFlowFileData: SavedFlowFileData = {

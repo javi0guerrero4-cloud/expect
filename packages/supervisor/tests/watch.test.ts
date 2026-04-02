@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { parseAssessmentResponse } from "../src/watch";
+import { parseAssessmentResponse } from "../src/parse-assessment-response";
 
 describe("Watch", () => {
   describe("parseAssessmentResponse", () => {

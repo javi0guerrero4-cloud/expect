@@ -10,12 +10,11 @@ import { buildWatchAssessmentPrompt } from "@expect/shared/prompts";
 import { Git, GitRepoRoot } from "./git/git";
 import type { ExecuteOptions } from "./executor";
 import { Executor } from "./executor";
+import { parseAssessmentResponse, WatchDecision } from "./parse-assessment-response";
 
 const WATCH_POLL_INTERVAL_MS = 2000;
 const WATCH_SETTLE_DELAY_MS = 3000;
 const ASSESSMENT_BACKOFF_LIMIT = 2;
-
-export type WatchDecision = "run" | "skip";
 
 export type WatchEvent = Data.TaggedEnum<{
   Polling: {};
@@ -54,15 +53,6 @@ export interface WatchOptions {
   readonly baseUrl?: string;
   readonly onEvent: (event: WatchEvent) => void;
 }
-
-export const parseAssessmentResponse = (raw: string): WatchDecision | undefined => {
-  const trimmed = raw.trim().toLowerCase();
-  if (trimmed === "run") return "run";
-  if (trimmed === "skip") return "skip";
-  if (trimmed.startsWith("run")) return "run";
-  if (trimmed.startsWith("skip")) return "skip";
-  return undefined;
-};
 
 const handleAgentAssessmentError = (error: Error) =>
   Effect.gen(function* () {
