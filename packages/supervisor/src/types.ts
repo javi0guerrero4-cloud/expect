@@ -1,10 +1,5 @@
 export type { SavedFlow, SavedFlowStep } from "@expect/shared/models";
 
-export interface SavedFlowEnvironment {
-  baseUrl: string;
-  cookies: boolean;
-}
-
 export interface SavedFlowFileData {
   formatVersion: number;
   title: string;
@@ -23,5 +18,8 @@ export interface SavedFlowFileData {
       expectedOutcome: string;
     }>;
   };
-  environment: SavedFlowEnvironment;
+  environment: {
+    baseUrl: string;
+    cookies: boolean;
+  };
 }
