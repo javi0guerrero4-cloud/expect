@@ -193,6 +193,7 @@ describe("MCP server tools", () => {
 
   it("playwright without snapshotAfter returns plain result", async () => {
     await callTool("open", { url: testServerUrl });
+    await callTool("screenshot", { mode: "snapshot" });
     const result = await callTool("playwright", {
       code: `return 42;`,
     });

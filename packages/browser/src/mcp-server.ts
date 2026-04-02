@@ -226,17 +226,34 @@ export const layerMcpServer = Layer.effectDiscard(
       {
         title: "Execute Playwright",
         description:
-          "Execute Playwright code in the Node.js context. Available globals: page (Page), context (BrowserContext), browser (Browser), ref (function: ref ID from snapshot → Playwright Locator). Use `return` to send a value back as JSON. Supports await.",
+          "Execute Playwright code in the Node.js context. Available globals: page (Page), context (BrowserContext), browser (Browser), ref (function: ref ID from snapshot → Playwright Locator). Use `return` to send a value back as JSON. Supports await. Set snapshotAfter=true to automatically take a fresh ARIA snapshot after execution.",
         inputSchema: {
           code: z.string().describe("Playwright code to execute"),
+          snapshotAfter: z
+            .boolean()
+            .optional()
+            .describe("Take a fresh snapshot after execution and return it alongside the result"),
         },
       },
-      ({ code }, { signal }) =>
+      ({ code, snapshotAfter }, { signal }) =>
         Effect.gen(function* () {
           const pw = yield* Playwright;
           if (!lastSnapshot) return yield* new NoSnapshotError();
           const result = yield* pw.execute(code, lastSnapshot);
-          return jsonResult(result);
+
+          if (!snapshotAfter) {
+            if (result === undefined) return textResult("OK");
+            return jsonResult(result);
+          }
+
+          const fresh = yield* pw.snapshot({});
+          lastSnapshot = fresh;
+          const snapshot = {
+            tree: fresh.tree,
+            refs: fresh.refs,
+            stats: fresh.stats,
+          };
+          return jsonResult(result === undefined ? { snapshot } : { result, snapshot });
         }).pipe((effect) => run(effect, { signal, method: "playwright" })),
     );
 
