@@ -1,11 +1,13 @@
 export { Updates } from "./updates";
-export { Executor, type ExecuteOptions } from "./executor";
+export { Executor, ExecutionError, type ExecuteOptions } from "./executor";
 export { Reporter } from "./reporter";
 export {
   ChangesFor,
   type CommitSummary,
   ExecutedTestPlan,
   Git,
+  FindRepoRootError,
+  GitRepoRoot,
   GitState,
   TestReport,
 } from "./git/index";
