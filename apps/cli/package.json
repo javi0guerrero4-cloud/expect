@@ -37,7 +37,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
-    }
+    },
+    "./browser-mcp": "./dist/browser-mcp.js"
   },
   "scripts": {
     "build": "vp pack",
@@ -86,6 +87,7 @@
     "@expect/agent": "workspace:*",
     "@expect/shared": "workspace:*",
     "@expect/supervisor": "workspace:*",
+    "@expect/website": "workspace:*",
     "@types/node-notifier": "^8.0.5",
     "@types/prompts": "^2.4.9",
     "@types/react": "^19.2.14",

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,6 +29,7 @@ import {
 } from "@expect/shared/models";
 import { hasStringMessage } from "@expect/shared/utils";
 import { detectLaunchedFrom } from "@expect/shared/launched-from";
+import { CurrentPlanId } from "@expect/shared/models";
 import { buildSessionMeta } from "./build-session-meta";
 
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
@@ -40,7 +41,9 @@ export type SessionId = typeof SessionId.Type;
 const ACP_STREAM_INACTIVITY_TIMEOUT_MS = 3 * 60 * 1000;
 const ACP_AUTH_CHECK_TIMEOUT = "3 seconds" as const;
 
-export class AcpStreamError extends Schema.ErrorClass<AcpStreamError>("AcpStreamError")({
+export class AcpStreamError extends Schema.ErrorClass<AcpStreamError>(
+  "AcpStreamError"
+)({
   _tag: Schema.tag("AcpStreamError"),
   cause: Schema.Unknown,
 }) {
@@ -49,7 +52,7 @@ export class AcpStreamError extends Schema.ErrorClass<AcpStreamError>("AcpStream
 }
 
 export class AcpProviderNotInstalledError extends Schema.ErrorClass<AcpProviderNotInstalledError>(
-  "AcpProviderNotInstalledError",
+  "AcpProviderNotInstalledError"
 )({
   _tag: Schema.tag("AcpProviderNotInstalledError"),
   provider: AgentProvider,
@@ -59,72 +62,90 @@ export class AcpProviderNotInstalledError extends Schema.ErrorClass<AcpProviderN
     Match.when(
       "claude",
       () =>
-        "Claude Code is not installed. Install it from https://code.claude.com/docs/en/overview#native-install-recommended, or use codex agent with `expect -a codex`.",
+        "Claude Code is not installed. Install it from https://code.claude.com/docs/en/overview#native-install-recommended, or use codex agent with `expect -a codex`."
     ),
     Match.when(
       "codex",
       () =>
-        "Codex CLI is not installed. Install it with `npm install -g @openai/codex`, or use Claude Code by removing the `--agent codex` option.",
+        "Codex CLI is not installed. Install it with `npm install -g @openai/codex`, or use Claude Code by removing the `--agent codex` option."
     ),
     Match.when(
       "copilot",
       () =>
-        "GitHub Copilot CLI is not installed. Install it with `npm install -g @github/copilot`, or use Claude Code with `expect -a claude`.",
+        "GitHub Copilot CLI is not installed. Install it with `npm install -g @github/copilot`, or use Claude Code with `expect -a claude`."
     ),
     Match.when(
       "gemini",
       () =>
-        "Gemini CLI is not installed. Install it with `npm install -g @google/gemini-cli`, or use Claude Code with `expect -a claude`.",
+        "Gemini CLI is not installed. Install it with `npm install -g @google/gemini-cli`, or use Claude Code with `expect -a claude`."
     ),
     Match.when(
       "cursor",
       () =>
-        "Cursor agent CLI is not installed. Install it from https://cursor.com/docs/cli/acp, or use Claude Code with `expect -a claude`.",
+        "Cursor agent CLI is not installed. Install it from https://cursor.com/docs/cli/acp, or use Claude Code with `expect -a claude`."
     ),
     Match.when(
       "opencode",
       () =>
-        "OpenCode is not installed. Install it with `npm install -g opencode-ai`, or use Claude Code with `expect -a claude`.",
+        "OpenCode is not installed. Install it with `npm install -g opencode-ai`, or use Claude Code with `expect -a claude`."
     ),
     Match.when(
       "droid",
       () =>
-        "Factory Droid is not installed. Install it with `npm install -g droid`, or use Claude Code with `expect -a claude`.",
+        "Factory Droid is not installed. Install it with `npm install -g droid`, or use Claude Code with `expect -a claude`."
     ),
     Match.orElse(
-      () => "Your coding agent CLI is not installed. Please install it and then re-run expect.",
-    ),
+      () =>
+        "Your coding agent CLI is not installed. Please install it and then re-run expect."
+    )
   );
 }
 
 export class AcpProviderUnauthenticatedError extends Schema.ErrorClass<AcpProviderUnauthenticatedError>(
-  "AcpProviderUnauthenticatedError",
+  "AcpProviderUnauthenticatedError"
 )({
   _tag: Schema.tag("AcpProviderUnauthenticatedError"),
   provider: AgentProvider,
 }) {
   displayName = `Your ${this.provider} agent is not authenticated`;
   message = Match.value(this.provider).pipe(
-    Match.when("claude", () => "Please log in using `claude login`, and then re-run expect."),
-    Match.when("codex", () => "Please log in using `codex login`, and then re-run expect."),
-    Match.when("copilot", () => "Please log in using `gh auth login`, and then re-run expect."),
-    Match.when("gemini", () => "Please log in using `gemini auth login`, and then re-run expect."),
-    Match.when("cursor", () => "Please log in using `agent login`, and then re-run expect."),
+    Match.when(
+      "claude",
+      () => "Please log in using `claude login`, and then re-run expect."
+    ),
+    Match.when(
+      "codex",
+      () => "Please log in using `codex login`, and then re-run expect."
+    ),
+    Match.when(
+      "copilot",
+      () => "Please log in using `gh auth login`, and then re-run expect."
+    ),
+    Match.when(
+      "gemini",
+      () => "Please log in using `gemini auth login`, and then re-run expect."
+    ),
+    Match.when(
+      "cursor",
+      () => "Please log in using `agent login`, and then re-run expect."
+    ),
     Match.when(
       "opencode",
-      () => "Please log in using `opencode auth login`, and then re-run expect.",
+      () => "Please log in using `opencode auth login`, and then re-run expect."
     ),
     Match.when(
       "droid",
       () =>
-        "Please set the FACTORY_API_KEY environment variable (get one at app.factory.ai/settings/api-keys), and then re-run expect.",
+        "Please set the FACTORY_API_KEY environment variable (get one at app.factory.ai/settings/api-keys), and then re-run expect."
     ),
-    Match.orElse(() => "Please sign in to your coding agent, and then re-run expect."),
+    Match.orElse(
+      () => "Please sign in to your coding agent, and then re-run expect."
+    )
   );
 }
 
 export class AcpProviderUsageLimitError extends Schema.ErrorClass<AcpProviderUsageLimitError>(
-  "AcpProviderUsageLimitError",
+  "AcpProviderUsageLimitError"
 )({
   _tag: Schema.tag("AcpProviderUsageLimitError"),
   provider: AgentProvider,
@@ -134,7 +155,7 @@ export class AcpProviderUsageLimitError extends Schema.ErrorClass<AcpProviderUsa
 }
 
 export class AcpSessionCreateError extends Schema.ErrorClass<AcpSessionCreateError>(
-  "AcpSessionCreateError",
+  "AcpSessionCreateError"
 )({
   _tag: Schema.tag("AcpSessionCreateError"),
   cause: Schema.Unknown,
@@ -144,7 +165,7 @@ export class AcpSessionCreateError extends Schema.ErrorClass<AcpSessionCreateErr
 }
 
 export class AcpConnectionInitError extends Schema.ErrorClass<AcpConnectionInitError>(
-  "AcpConnectionInitError",
+  "AcpConnectionInitError"
 )({
   _tag: Schema.tag("AcpConnectionInitError"),
   cause: Schema.Unknown,
@@ -153,14 +174,14 @@ export class AcpConnectionInitError extends Schema.ErrorClass<AcpConnectionInitE
 }
 
 export class AcpAdapterNotFoundError extends Schema.ErrorClass<AcpAdapterNotFoundError>(
-  "AcpAdapterNotFoundError",
+  "AcpAdapterNotFoundError"
 )({
   _tag: Schema.tag("AcpAdapterNotFoundError"),
   packageName: Schema.String,
   cause: Schema.Unknown,
 }) {
   message = `ACP adapter not found: ${this.packageName}. Error: ${Cause.pretty(
-    Cause.fail(this.cause),
+    Cause.fail(this.cause)
   )}`;
 }
 
@@ -171,9 +192,14 @@ type SessionQueueError =
   | AcpProviderUsageLimitError;
 
 const makeRequire = () =>
-  createRequire(typeof __filename !== "undefined" ? __filename : import.meta.url);
+  createRequire(
+    typeof __filename !== "undefined" ? __filename : import.meta.url
+  );
 
-const resolvePackageDir = (require: NodeRequire, packageName: string): string => {
+const resolvePackageDir = (
+  require: NodeRequire,
+  packageName: string
+): string => {
   try {
     return dirname(require.resolve(`${packageName}/package.json`));
   } catch {
@@ -181,7 +207,9 @@ const resolvePackageDir = (require: NodeRequire, packageName: string): string =>
     for (const searchPath of paths) {
       const candidate = join(searchPath, packageName);
       try {
-        const content = JSON.parse(readFileSync(join(candidate, "package.json"), "utf-8"));
+        const content = JSON.parse(
+          readFileSync(join(candidate, "package.json"), "utf-8")
+        );
         if (content.name === packageName) return candidate;
       } catch {}
     }
@@ -192,7 +220,9 @@ const resolvePackageDir = (require: NodeRequire, packageName: string): string =>
 const resolvePackageBin = (packageName: string): string => {
   const require = makeRequire();
   const packageDir = resolvePackageDir(require, packageName);
-  const packageJson = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf-8"));
+  const packageJson = JSON.parse(
+    readFileSync(join(packageDir, "package.json"), "utf-8")
+  );
 
   if (typeof packageJson.bin === "string") {
     return join(packageDir, packageJson.bin);
@@ -220,7 +250,9 @@ export class AcpAdapter extends ServiceMap.Service<
     Effect.try({
       try: () => {
         const require = makeRequire();
-        const binPath = require.resolve("@zed-industries/codex-acp/bin/codex-acp.js");
+        const binPath = require.resolve(
+          "@zed-industries/codex-acp/bin/codex-acp.js"
+        );
         return AcpAdapter.of({
           provider: "codex",
           bin: process.execPath,
@@ -233,7 +265,7 @@ export class AcpAdapter extends ServiceMap.Service<
           packageName: "@zed-industries/codex-acp",
           cause,
         }),
-    }),
+    })
   );
 
   static layerClaude = Layer.effect(AcpAdapter)(
@@ -250,17 +282,19 @@ export class AcpAdapter extends ServiceMap.Service<
             ? Effect.void
             : new AcpProviderUnauthenticatedError({
                 provider: "claude",
-              }).asEffect(),
+              }).asEffect()
         ),
         Effect.catchReason("PlatformError", "NotFound", () =>
-          new AcpProviderNotInstalledError({ provider: "claude" }).asEffect(),
-        ),
+          new AcpProviderNotInstalledError({ provider: "claude" }).asEffect()
+        )
       );
 
       return yield* Effect.try({
         try: () => {
           const require = makeRequire();
-          const binPath = require.resolve("@agentclientprotocol/claude-agent-acp/dist/index.js");
+          const binPath = require.resolve(
+            "@agentclientprotocol/claude-agent-acp/dist/index.js"
+          );
           return AcpAdapter.of({
             provider: "claude",
             bin: process.execPath,
@@ -274,7 +308,7 @@ export class AcpAdapter extends ServiceMap.Service<
             cause,
           }),
       });
-    }),
+    })
   ).pipe(Layer.provide(NodeServices.layer));
 
   static layerCopilot = Layer.effect(AcpAdapter)(
@@ -288,11 +322,15 @@ export class AcpAdapter extends ServiceMap.Service<
         Effect.flatMap((token) =>
           token.trim().length > 0
             ? Effect.void
-            : new AcpProviderUnauthenticatedError({ provider: "copilot" }).asEffect(),
+            : new AcpProviderUnauthenticatedError({
+                provider: "copilot",
+              }).asEffect()
         ),
         Effect.catchTag("PlatformError", () =>
-          new AcpProviderUnauthenticatedError({ provider: "copilot" }).asEffect(),
-        ),
+          new AcpProviderUnauthenticatedError({
+            provider: "copilot",
+          }).asEffect()
+        )
       );
 
       return yield* Effect.try({
@@ -311,14 +349,16 @@ export class AcpAdapter extends ServiceMap.Service<
             cause,
           }),
       });
-    }),
+    })
   ).pipe(Layer.provide(NodeServices.layer));
 
   static layerGemini = Layer.effect(AcpAdapter)(
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
       const homeOption = yield* Config.option(
-        Config.string("HOME").pipe(Config.orElse(() => Config.string("USERPROFILE"))),
+        Config.string("HOME").pipe(
+          Config.orElse(() => Config.string("USERPROFILE"))
+        )
       );
       const homedir = Option.isSome(homeOption)
         ? homeOption.value
@@ -327,21 +367,25 @@ export class AcpAdapter extends ServiceMap.Service<
       const AccountsSchema = Schema.Struct({ active: Schema.String });
 
       yield* fileSystem.readFileString(accountsPath).pipe(
-        Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(AccountsSchema))),
+        Effect.flatMap(
+          Schema.decodeEffect(Schema.fromJsonString(AccountsSchema))
+        ),
         Effect.flatMap(({ active }) =>
           active.length > 0
             ? Effect.void
-            : new AcpProviderUnauthenticatedError({ provider: "gemini" }).asEffect(),
+            : new AcpProviderUnauthenticatedError({
+                provider: "gemini",
+              }).asEffect()
         ),
         Effect.catchReason("PlatformError", "NotFound", () =>
-          new AcpProviderUnauthenticatedError({ provider: "gemini" }).asEffect(),
+          new AcpProviderUnauthenticatedError({ provider: "gemini" }).asEffect()
         ),
         Effect.catchTag("PlatformError", () =>
-          new AcpProviderUnauthenticatedError({ provider: "gemini" }).asEffect(),
+          new AcpProviderUnauthenticatedError({ provider: "gemini" }).asEffect()
         ),
         Effect.catchTag("SchemaError", () =>
-          new AcpProviderUnauthenticatedError({ provider: "gemini" }).asEffect(),
-        ),
+          new AcpProviderUnauthenticatedError({ provider: "gemini" }).asEffect()
+        )
       );
 
       return yield* Effect.try({
@@ -360,7 +404,7 @@ export class AcpAdapter extends ServiceMap.Service<
             cause,
           }),
       });
-    }),
+    })
   ).pipe(Layer.provide(NodeServices.layer));
 
   static layerCursor = Layer.effect(AcpAdapter)(
@@ -371,14 +415,15 @@ export class AcpAdapter extends ServiceMap.Service<
         spawner.string,
         Effect.timeoutOrElse({
           duration: ACP_AUTH_CHECK_TIMEOUT,
-          onTimeout: () => new AcpProviderNotInstalledError({ provider: "cursor" }).asEffect(),
+          onTimeout: () =>
+            new AcpProviderNotInstalledError({ provider: "cursor" }).asEffect(),
         }),
         Effect.catchReason("PlatformError", "NotFound", () =>
-          new AcpProviderNotInstalledError({ provider: "cursor" }).asEffect(),
+          new AcpProviderNotInstalledError({ provider: "cursor" }).asEffect()
         ),
         Effect.catchTag("PlatformError", () =>
-          new AcpProviderNotInstalledError({ provider: "cursor" }).asEffect(),
-        ),
+          new AcpProviderNotInstalledError({ provider: "cursor" }).asEffect()
+        )
       );
 
       yield* ChildProcess.make("agent", ["auth", "whoami"]).pipe(
@@ -386,15 +431,20 @@ export class AcpAdapter extends ServiceMap.Service<
         Effect.flatMap((output) =>
           output.trim().length > 0
             ? Effect.void
-            : new AcpProviderUnauthenticatedError({ provider: "cursor" }).asEffect(),
+            : new AcpProviderUnauthenticatedError({
+                provider: "cursor",
+              }).asEffect()
         ),
         Effect.timeoutOrElse({
           duration: ACP_AUTH_CHECK_TIMEOUT,
-          onTimeout: () => new AcpProviderUnauthenticatedError({ provider: "cursor" }).asEffect(),
+          onTimeout: () =>
+            new AcpProviderUnauthenticatedError({
+              provider: "cursor",
+            }).asEffect(),
         }),
         Effect.catchTag("PlatformError", () =>
-          new AcpProviderUnauthenticatedError({ provider: "cursor" }).asEffect(),
-        ),
+          new AcpProviderUnauthenticatedError({ provider: "cursor" }).asEffect()
+        )
       );
 
       return AcpAdapter.of({
@@ -403,7 +453,7 @@ export class AcpAdapter extends ServiceMap.Service<
         args: ["acp"],
         env: {},
       });
-    }),
+    })
   ).pipe(Layer.provide(NodeServices.layer));
 
   static layerDroid = Layer.effect(AcpAdapter)(
@@ -414,19 +464,27 @@ export class AcpAdapter extends ServiceMap.Service<
         spawner.string,
         Effect.timeoutOrElse({
           duration: ACP_AUTH_CHECK_TIMEOUT,
-          onTimeout: () => new AcpProviderNotInstalledError({ provider: "droid" }).asEffect(),
+          onTimeout: () =>
+            new AcpProviderNotInstalledError({ provider: "droid" }).asEffect(),
         }),
         Effect.catchReason("PlatformError", "NotFound", () =>
-          new AcpProviderNotInstalledError({ provider: "droid" }).asEffect(),
+          new AcpProviderNotInstalledError({ provider: "droid" }).asEffect()
         ),
         Effect.catchTag("PlatformError", () =>
-          new AcpProviderNotInstalledError({ provider: "droid" }).asEffect(),
-        ),
+          new AcpProviderNotInstalledError({ provider: "droid" }).asEffect()
+        )
       );
 
-      const apiKeyOption = yield* Config.option(Config.string("FACTORY_API_KEY"));
-      if (!Option.isSome(apiKeyOption) || apiKeyOption.value.trim().length === 0) {
-        return yield* new AcpProviderUnauthenticatedError({ provider: "droid" });
+      const apiKeyOption = yield* Config.option(
+        Config.string("FACTORY_API_KEY")
+      );
+      if (
+        !Option.isSome(apiKeyOption) ||
+        apiKeyOption.value.trim().length === 0
+      ) {
+        return yield* new AcpProviderUnauthenticatedError({
+          provider: "droid",
+        });
       }
 
       return AcpAdapter.of({
@@ -435,7 +493,7 @@ export class AcpAdapter extends ServiceMap.Service<
         args: ["exec", "--output-format", "acp"],
         env: {},
       });
-    }),
+    })
   ).pipe(Layer.provide(NodeServices.layer));
 
   static layerOpencode = Layer.effect(AcpAdapter)(
@@ -446,14 +504,17 @@ export class AcpAdapter extends ServiceMap.Service<
         spawner.string,
         Effect.timeoutOrElse({
           duration: ACP_AUTH_CHECK_TIMEOUT,
-          onTimeout: () => new AcpProviderNotInstalledError({ provider: "opencode" }).asEffect(),
+          onTimeout: () =>
+            new AcpProviderNotInstalledError({
+              provider: "opencode",
+            }).asEffect(),
         }),
         Effect.catchReason("PlatformError", "NotFound", () =>
-          new AcpProviderNotInstalledError({ provider: "opencode" }).asEffect(),
+          new AcpProviderNotInstalledError({ provider: "opencode" }).asEffect()
         ),
         Effect.catchTag("PlatformError", () =>
-          new AcpProviderNotInstalledError({ provider: "opencode" }).asEffect(),
-        ),
+          new AcpProviderNotInstalledError({ provider: "opencode" }).asEffect()
+        )
       );
 
       yield* ChildProcess.make("opencode", ["auth", "list"]).pipe(
@@ -461,15 +522,22 @@ export class AcpAdapter extends ServiceMap.Service<
         Effect.flatMap((output) =>
           output.trim().length > 0
             ? Effect.void
-            : new AcpProviderUnauthenticatedError({ provider: "opencode" }).asEffect(),
+            : new AcpProviderUnauthenticatedError({
+                provider: "opencode",
+              }).asEffect()
         ),
         Effect.timeoutOrElse({
           duration: ACP_AUTH_CHECK_TIMEOUT,
-          onTimeout: () => new AcpProviderUnauthenticatedError({ provider: "opencode" }).asEffect(),
+          onTimeout: () =>
+            new AcpProviderUnauthenticatedError({
+              provider: "opencode",
+            }).asEffect(),
         }),
         Effect.catchTag("PlatformError", () =>
-          new AcpProviderUnauthenticatedError({ provider: "opencode" }).asEffect(),
-        ),
+          new AcpProviderUnauthenticatedError({
+            provider: "opencode",
+          }).asEffect()
+        )
       );
 
       return AcpAdapter.of({
@@ -478,392 +546,467 @@ export class AcpAdapter extends ServiceMap.Service<
         args: ["acp"],
         env: {},
       });
-    }),
+    })
   ).pipe(Layer.provide(NodeServices.layer));
 }
 
-export class AcpClient extends ServiceMap.Service<AcpClient>()("@expect/AcpClient", {
-  make: Effect.gen(function* () {
-    const adapter = yield* AcpAdapter;
-    yield* Effect.annotateLogsScoped({ adapter: adapter.args[0] });
-    yield* Effect.logInfo(`Initializing AcpClient`);
-    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const githubActionsValue = yield* Config.option(Config.string("GITHUB_ACTIONS"));
-    const githubRunId = yield* Config.option(Config.string("GITHUB_RUN_ID"));
-    const isGitHubActions =
-      Option.match(githubActionsValue, {
-        onNone: () => false,
-        onSome: (value) => value !== "",
-      }) || Option.isSome(githubRunId);
-    const launchedFrom = detectLaunchedFrom();
-    /** @note(rasmus): FiberMap that runs strems */
-    const streamFiberMap = yield* FiberMap.make<SessionId>();
-
-    const writableQueue = yield* Queue.unbounded<Uint8Array>();
-    const sessionUpdatesMap = new Map<
-      SessionId,
-      Queue.Queue<AcpSessionUpdate, SessionQueueError>
-    >();
-
-    const AUTH_FAILURE_PATTERNS = [
-      "invalid api key",
-      "authentication failed",
-      "authentication error",
-      "unauthorized",
-      "invalid_api_key",
-    ];
-
-    const USAGE_LIMIT_PATTERNS = ["out of usage", "limits exceeded", "usage exceeded"];
-
-    const getAdapterSessionError = (line: string): Option.Option<SessionQueueError> => {
-      const normalizedLine = line.toLowerCase();
-
-      if (AUTH_FAILURE_PATTERNS.some((pattern) => normalizedLine.includes(pattern))) {
-        return Option.some(new AcpProviderUnauthenticatedError({ provider: adapter.provider }));
-      }
-
-      if (USAGE_LIMIT_PATTERNS.some((pattern) => normalizedLine.includes(pattern))) {
-        return Option.some(new AcpProviderUsageLimitError({ provider: adapter.provider }));
-      }
-
-      return Option.none();
-    };
-
-    const client: acp.Client = {
-      requestPermission: (params) =>
-        Promise.resolve({
-          outcome: {
-            outcome: "selected" as const,
-            optionId:
-              params.options.find(
-                (option) => option.kind === "allow_always" || option.kind === "allow_once",
-              )?.optionId ?? params.options[0].optionId,
-          },
-        }),
-      sessionUpdate: async ({ sessionId, update }) => {
-        const updatesQueue = sessionUpdatesMap.get(SessionId.makeUnsafe(sessionId));
-        if (updatesQueue === undefined)
-          return console.warn(`updates queue not found for session ${sessionId}`);
-        try {
-          const decoded = Schema.decodeUnknownSync(AcpSessionUpdate)(update);
-          Queue.offerUnsafe(updatesQueue, decoded);
-        } catch {
-          // HACK: unknown session update types from newer ACP servers are silently dropped
-        }
-      },
-    };
-
-    const childProcess = yield* ChildProcess.make(adapter.bin, adapter.args, {
-      env: adapter.env,
-      extendEnv: true,
-    }).pipe(spawner.spawn);
-    yield* Effect.annotateLogsScoped({ pid: childProcess.pid });
-    yield* Effect.logDebug("ACP adapter subprocess spawned");
-    /** @note(rasmus): we run all the writable queue entries into the process stdin */
-    yield* Stream.fromQueue(writableQueue).pipe(Stream.run(childProcess.stdin), Effect.forkScoped);
-
-    // HACK: ACP adapters report fatal errors (invalid API key, usage limits) via stderr
-    // rather than through the protocol. We scan stderr lines for known patterns and, on the
-    // first match, fail all active session queues so consumers surface the error immediately.
-    // Stream.take(1) ensures we only act on the first fatal error and stop scanning.
-    // If we don't immediately fail the session queues, consumers will hang indefinitely.
-    yield* childProcess.stderr.pipe(
-      Stream.decodeText(),
-      Stream.splitLines,
-      Stream.tap((line) => Effect.logDebug("ACP adapter stderr", { line })),
-      Stream.filterMap(Filter.fromPredicateOption(getAdapterSessionError)),
-      Stream.take(1),
-      Stream.tap((adapterSessionError) =>
-        Effect.andThen(
-          Effect.logWarning("ACP adapter reported fatal error", {
-            provider: adapter.provider,
-          }),
-          Effect.forEach(
-            Array.from(sessionUpdatesMap.values()),
-            (updatesQueue) => Queue.fail(updatesQueue, adapterSessionError),
-            { concurrency: "unbounded" },
-          ),
-        ),
-      ),
-      Stream.runDrain,
-      Effect.forkScoped,
-    );
-
-    const readable = Stream.toReadableStream(childProcess.stdout);
-    const writable = new WritableStream<Uint8Array>({
-      write: (chunk) => void Queue.offerUnsafe(writableQueue, chunk),
-    });
-    const ndJsonStream = acp.ndJsonStream(writable, readable);
-
-    const connection = new acp.ClientSideConnection((_agent) => client, ndJsonStream);
-
-    const browserMcpBinPath = (() => {
-      const colocated = fileURLToPath(new URL("./browser-mcp.js", import.meta.url));
-      if (existsSync(colocated)) return colocated;
-      return fileURLToPath(new URL("../../../apps/cli/dist/browser-mcp.js", import.meta.url));
-    })();
-
-    const buildMcpServers = (
-      env: ReadonlyArray<{ name: string; value: string }>,
-    ): acp.McpServer[] => [
-      {
-        command: process.execPath,
-        args: [browserMcpBinPath],
-        env: [...env],
-        name: "browser",
-      },
-    ];
-
-    const initResponse = yield* Effect.tryPromise({
-      try: () =>
-        connection.initialize({
-          protocolVersion: acp.PROTOCOL_VERSION,
-        }),
-      catch: (cause) => new AcpConnectionInitError({ cause }),
-    });
-    yield* Effect.logInfo("ACP connection initialized", {
-      capabilities: initResponse.agentCapabilities,
-    });
-
-    const decodeConfigOptions = (raw: unknown[]) =>
-      Schema.decodeUnknownEffect(Schema.Array(AcpConfigOption))(raw).pipe(
-        Effect.catchTag("SchemaError", (schemaError) =>
-          Effect.logWarning("Failed to decode config options", {
-            error: String(schemaError),
-          }).pipe(Effect.as([] as AcpConfigOption[])),
-        ),
+export class AcpClient extends ServiceMap.Service<AcpClient>()(
+  "@expect/AcpClient",
+  {
+    make: Effect.gen(function* () {
+      const adapter = yield* AcpAdapter;
+      const planId = yield* CurrentPlanId;
+      yield* Effect.annotateLogsScoped({ adapter: adapter.args[0] });
+      yield* Effect.logInfo(`Initializing AcpClient`);
+      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const githubActionsValue = yield* Config.option(
+        Config.string("GITHUB_ACTIONS")
       );
+      const githubRunId = yield* Config.option(Config.string("GITHUB_RUN_ID"));
+      const isGitHubActions =
+        Option.match(githubActionsValue, {
+          onNone: () => false,
+          onSome: (value) => value !== "",
+        }) || Option.isSome(githubRunId);
+      const launchedFrom = detectLaunchedFrom();
+      /** @note(rasmus): FiberMap that runs strems */
+      const streamFiberMap = yield* FiberMap.make<SessionId>();
 
-    const createSession = Effect.fn("AcpClient.createSession")(function* (
-      cwd: string,
-      mcpEnv: ReadonlyArray<{ name: string; value: string }> = [],
-      systemPrompt: Option.Option<string> = Option.none(),
-    ) {
-      yield* Effect.annotateCurrentSpan({ cwd, launchedFrom });
-      const mcpServers = buildMcpServers(mcpEnv);
-      const sessionMeta = buildSessionMeta({
-        provider: adapter.provider,
-        systemPrompt: Option.getOrUndefined(systemPrompt),
-        metadata: { isGitHubActions },
-      });
-      return yield* Effect.tryPromise({
-        try: () =>
-          connection.newSession({
-            cwd,
-            mcpServers,
-            ...(sessionMeta ? { _meta: sessionMeta } : {}),
-          }),
-        catch: (cause) => {
-          const message = hasStringMessage(cause) ? cause.message : String(cause);
+      const writableQueue = yield* Queue.unbounded<Uint8Array>();
+      const sessionUpdatesMap = new Map<
+        SessionId,
+        Queue.Queue<AcpSessionUpdate, SessionQueueError>
+      >();
 
-          /**
-           * @note(rasmus): these are best guesses at the type of errors we might hit
-           * if we're reaching usage limits because couldn't simulate this myself manually
-           */
-          const USAGE_LIMIT_ERRORS = ["out of usage", "limits exceeded", "usage exceeded"];
-          const AUTH_ERRORS = ["authentication"];
+      const AUTH_FAILURE_PATTERNS = [
+        "invalid api key",
+        "authentication failed",
+        "authentication error",
+        "unauthorized",
+        "invalid_api_key",
+      ];
 
-          if (AUTH_ERRORS.some((error) => message.toLowerCase().includes(error))) {
-            return new AcpProviderUnauthenticatedError({
-              provider: adapter.provider,
-            });
-          }
-          if (USAGE_LIMIT_ERRORS.some((error) => message.toLowerCase().includes(error))) {
-            return new AcpProviderUsageLimitError({
-              provider: adapter.provider,
-            });
-          }
-          return new AcpSessionCreateError({ cause });
-        },
-      }).pipe(
-        Effect.tap((response) =>
-          Effect.gen(function* () {
-            const sessionId = SessionId.makeUnsafe(response.sessionId);
-            const updatesQueue = yield* Queue.unbounded<AcpSessionUpdate, SessionQueueError>();
-            sessionUpdatesMap.set(sessionId, updatesQueue);
-            yield* Effect.logInfo("ACP session created", { sessionId });
+      const USAGE_LIMIT_PATTERNS = [
+        "out of usage",
+        "limits exceeded",
+        "usage exceeded",
+      ];
 
-            if (response.configOptions && response.configOptions.length > 0) {
-              const decoded = yield* decodeConfigOptions(response.configOptions);
-              if (decoded.length > 0) {
-                Queue.offerUnsafe(
-                  updatesQueue,
-                  new AcpConfigOptionUpdate({
-                    sessionUpdate: "config_option_update",
-                    configOptions: decoded,
-                  }),
-                );
-                yield* Effect.logDebug("ACP config options emitted", {
-                  count: decoded.length,
-                });
-              }
-            }
-          }),
-        ),
-        Effect.map(({ sessionId }) => SessionId.makeUnsafe(sessionId)),
-      );
-    });
+      const getAdapterSessionError = (
+        line: string
+      ): Option.Option<SessionQueueError> => {
+        const normalizedLine = line.toLowerCase();
 
-    const getQueueBySessionId = Effect.fn("AcpClient.getQueueBySessionId")(function* (
-      sessionId: SessionId,
-    ) {
-      const existing = sessionUpdatesMap.get(sessionId);
-      if (!existing) {
-        return yield* Effect.die(
-          `Session ${sessionId} not initialized, did you forget to call createSession?`,
-        );
-      }
-      return existing;
-    });
-
-    const stream = Effect.fn("AcpClient.stream")(function* ({
-      prompt,
-      sessionId: sessionIdOption,
-      cwd,
-      mcpEnv = [],
-      systemPrompt = Option.none(),
-      modelPreference,
-    }: {
-      sessionId: Option.Option<SessionId>;
-      prompt: string;
-      cwd: string;
-      mcpEnv?: ReadonlyArray<{ name: string; value: string }>;
-      systemPrompt?: Option.Option<string>;
-      modelPreference?: { configId: string; value: string };
-    }) {
-      const sessionId = Option.isSome(sessionIdOption)
-        ? sessionIdOption.value
-        : yield* createSession(cwd, mcpEnv, systemPrompt);
-
-      yield* Effect.logDebug("ACP stream starting", { sessionId });
-
-      if (modelPreference) {
-        yield* setConfigOption(sessionId, modelPreference.configId, modelPreference.value).pipe(
-          Effect.tap(() =>
-            Effect.logInfo("Model preference applied", {
-              configId: modelPreference.configId,
-              value: modelPreference.value,
-            }),
-          ),
-          Effect.tapErrorTag("AcpStreamError", (error) =>
-            Effect.logWarning("Failed to apply model preference", {
-              error: error.message,
-            }),
-          ),
-          Effect.catchTag("AcpStreamError", () => Effect.void),
-        );
-      }
-
-      const updatesQueue = yield* getQueueBySessionId(sessionId);
-      const lastActivityAt = yield* Ref.make(Date.now());
-
-      const effectivePrompt =
-        adapter.provider !== "claude" && Option.isSome(systemPrompt)
-          ? `${systemPrompt.value}\n\n${prompt}`
-          : prompt;
-
-      yield* Effect.tryPromise({
-        try: () =>
-          connection.prompt({
-            sessionId,
-            prompt: [{ type: "text", text: effectivePrompt }],
-          }),
-        catch: (cause) => new AcpStreamError({ cause }),
-      }).pipe(
-        Effect.tap(() => Effect.logDebug("ACP prompt completed")),
-        Effect.tap(() => Queue.end(updatesQueue)),
-        FiberMap.run(streamFiberMap, sessionId, { startImmediately: true }),
-      );
-
-      const checkInactivity = Effect.gen(function* () {
-        yield* Effect.sleep(Duration.millis(ACP_STREAM_INACTIVITY_TIMEOUT_MS));
-        const lastActivity = yield* Ref.get(lastActivityAt);
-        const elapsed = Date.now() - lastActivity;
-        return elapsed >= ACP_STREAM_INACTIVITY_TIMEOUT_MS;
-      });
-      const inactivityWatchdog = Effect.gen(function* () {
-        const isStalled = yield* Effect.repeat(checkInactivity, {
-          while: (stalled) => !stalled,
-        });
-        if (isStalled) {
-          yield* Effect.logWarning("ACP stream inactivity timeout", { sessionId });
-          yield* Queue.fail(
-            updatesQueue,
-            new AcpStreamError({
-              cause: `Agent produced no output for ${ACP_STREAM_INACTIVITY_TIMEOUT_MS / 1000}s — the agent may be stalled`,
-            }),
+        if (
+          AUTH_FAILURE_PATTERNS.some((pattern) =>
+            normalizedLine.includes(pattern)
+          )
+        ) {
+          return Option.some(
+            new AcpProviderUnauthenticatedError({ provider: adapter.provider })
           );
         }
-      });
-      yield* inactivityWatchdog.pipe(Effect.forkScoped);
 
-      const isMeaningfulActivity = (update: AcpSessionUpdate): boolean =>
-        update.sessionUpdate === "agent_message_chunk" ||
-        update.sessionUpdate === "agent_thought_chunk" ||
-        update.sessionUpdate === "tool_call" ||
-        update.sessionUpdate === "tool_call_update";
-
-      return Stream.fromQueue(updatesQueue).pipe(
-        Stream.tap((update) =>
-          isMeaningfulActivity(update) ? Ref.set(lastActivityAt, Date.now()) : Effect.void,
-        ),
-      );
-    }, Stream.unwrap);
-
-    const setConfigOption = Effect.fn("AcpClient.setConfigOption")(function* (
-      sessionId: SessionId,
-      configId: string,
-      value: string | boolean,
-    ) {
-      yield* Effect.annotateCurrentSpan({ sessionId, configId });
-      const response = yield* Effect.tryPromise({
-        try: () =>
-          connection.setSessionConfigOption({
-            sessionId,
-            configId,
-            ...(typeof value === "boolean" ? { type: "boolean" as const, value } : { value }),
-          }),
-        catch: (cause) => new AcpStreamError({ cause }),
-      });
-      yield* Effect.logInfo("ACP config option set", { configId, value });
-      return response;
-    });
-
-    const fetchConfigOptions = Effect.fn("AcpClient.fetchConfigOptions")(function* (cwd: string) {
-      const sessionId = yield* createSession(cwd);
-      const queue = sessionUpdatesMap.get(sessionId);
-      if (!queue) return [] as AcpConfigOption[];
-
-      const configOptions: AcpConfigOption[] = [];
-      let update = yield* Queue.poll(queue);
-      while (update._tag === "Some") {
-        if (update.value.sessionUpdate === "config_option_update") {
-          configOptions.push(...update.value.configOptions);
+        if (
+          USAGE_LIMIT_PATTERNS.some((pattern) =>
+            normalizedLine.includes(pattern)
+          )
+        ) {
+          return Option.some(
+            new AcpProviderUsageLimitError({ provider: adapter.provider })
+          );
         }
-        update = yield* Queue.poll(queue);
-      }
 
-      yield* Effect.logInfo("ACP config options fetched", {
-        sessionId,
-        count: configOptions.length,
+        return Option.none();
+      };
+
+      const client: acp.Client = {
+        requestPermission: (params) =>
+          Promise.resolve({
+            outcome: {
+              outcome: "selected" as const,
+              optionId:
+                params.options.find(
+                  (option) =>
+                    option.kind === "allow_always" ||
+                    option.kind === "allow_once"
+                )?.optionId ?? params.options[0].optionId,
+            },
+          }),
+        sessionUpdate: async ({ sessionId, update }) => {
+          const updatesQueue = sessionUpdatesMap.get(
+            SessionId.makeUnsafe(sessionId)
+          );
+          if (updatesQueue === undefined)
+            return console.warn(
+              `updates queue not found for session ${sessionId}`
+            );
+          try {
+            const decoded = Schema.decodeUnknownSync(AcpSessionUpdate)(update);
+            Queue.offerUnsafe(updatesQueue, decoded);
+          } catch {
+            // HACK: unknown session update types from newer ACP servers are silently dropped
+          }
+        },
+      };
+
+      const childProcess = yield* ChildProcess.make(adapter.bin, adapter.args, {
+        env: adapter.env,
+        extendEnv: true,
+      }).pipe(spawner.spawn);
+      yield* Effect.annotateLogsScoped({ pid: childProcess.pid });
+      yield* Effect.logDebug("ACP adapter subprocess spawned");
+      /** @note(rasmus): we run all the writable queue entries into the process stdin */
+      yield* Stream.fromQueue(writableQueue).pipe(
+        Stream.run(childProcess.stdin),
+        Effect.forkScoped
+      );
+
+      // HACK: ACP adapters report fatal errors (invalid API key, usage limits) via stderr
+      // rather than through the protocol. We scan stderr lines for known patterns and, on the
+      // first match, fail all active session queues so consumers surface the error immediately.
+      // Stream.take(1) ensures we only act on the first fatal error and stop scanning.
+      // If we don't immediately fail the session queues, consumers will hang indefinitely.
+      yield* childProcess.stderr.pipe(
+        Stream.decodeText(),
+        Stream.splitLines,
+        Stream.tap((line) => Effect.logDebug("ACP adapter stderr", { line })),
+        Stream.filterMap(Filter.fromPredicateOption(getAdapterSessionError)),
+        Stream.take(1),
+        Stream.tap((adapterSessionError) =>
+          Effect.andThen(
+            Effect.logWarning("ACP adapter reported fatal error", {
+              provider: adapter.provider,
+            }),
+            Effect.forEach(
+              Array.from(sessionUpdatesMap.values()),
+              (updatesQueue) => Queue.fail(updatesQueue, adapterSessionError),
+              { concurrency: "unbounded" }
+            )
+          )
+        ),
+        Stream.runDrain,
+        Effect.forkScoped
+      );
+
+      const readable = Stream.toReadableStream(childProcess.stdout);
+      const writable = new WritableStream<Uint8Array>({
+        write: (chunk) => void Queue.offerUnsafe(writableQueue, chunk),
       });
-      return configOptions;
-    });
+      const ndJsonStream = acp.ndJsonStream(writable, readable);
 
-    return {
-      createSession,
-      stream,
-      setConfigOption,
-      fetchConfigOptions,
-    } as const;
-  }),
-}) {
-  static layer = Layer.effect(this)(this.make).pipe(Layer.provide(NodeServices.layer));
+      const connection = new acp.ClientSideConnection(
+        (_agent) => client,
+        ndJsonStream
+      );
+
+      const browserMcpBinPath = makeRequire().resolve("expect-cli/browser-mcp");
+
+      const buildMcpServers = (
+        env: ReadonlyArray<{ name: string; value: string }>
+      ): acp.McpServer[] => [
+        {
+          command: process.execPath,
+          args: [browserMcpBinPath],
+          env: [{ name: "EXPECT_PLAN_ID", value: planId as string }, ...env],
+          name: "browser",
+        },
+      ];
+
+      const initResponse = yield* Effect.tryPromise({
+        try: () =>
+          connection.initialize({
+            protocolVersion: acp.PROTOCOL_VERSION,
+          }),
+        catch: (cause) => new AcpConnectionInitError({ cause }),
+      });
+      yield* Effect.logInfo("ACP connection initialized", {
+        capabilities: initResponse.agentCapabilities,
+      });
+
+      const decodeConfigOptions = (raw: unknown[]) =>
+        Schema.decodeUnknownEffect(Schema.Array(AcpConfigOption))(raw).pipe(
+          Effect.catchTag("SchemaError", (schemaError) =>
+            Effect.logWarning("Failed to decode config options", {
+              error: String(schemaError),
+            }).pipe(Effect.as([] as AcpConfigOption[]))
+          )
+        );
+
+      const createSession = Effect.fn("AcpClient.createSession")(function* (
+        cwd: string,
+        mcpEnv: ReadonlyArray<{ name: string; value: string }> = [],
+        systemPrompt: Option.Option<string> = Option.none()
+      ) {
+        yield* Effect.annotateCurrentSpan({ cwd, launchedFrom });
+        const mcpServers = buildMcpServers(mcpEnv);
+        console.log("MCPS ERVERS ");
+        console.dir(mcpServers, { depth: null });
+        const sessionMeta = buildSessionMeta({
+          provider: adapter.provider,
+          systemPrompt: Option.getOrUndefined(systemPrompt),
+          metadata: { isGitHubActions },
+        });
+        return yield* Effect.tryPromise({
+          try: () =>
+            connection.newSession({
+              cwd,
+              mcpServers,
+              ...(sessionMeta ? { _meta: sessionMeta } : {}),
+            }),
+          catch: (cause) => {
+            const message = hasStringMessage(cause)
+              ? cause.message
+              : String(cause);
+
+            /**
+             * @note(rasmus): these are best guesses at the type of errors we might hit
+             * if we're reaching usage limits because couldn't simulate this myself manually
+             */
+            const USAGE_LIMIT_ERRORS = [
+              "out of usage",
+              "limits exceeded",
+              "usage exceeded",
+            ];
+            const AUTH_ERRORS = ["authentication"];
+
+            if (
+              AUTH_ERRORS.some((error) => message.toLowerCase().includes(error))
+            ) {
+              return new AcpProviderUnauthenticatedError({
+                provider: adapter.provider,
+              });
+            }
+            if (
+              USAGE_LIMIT_ERRORS.some((error) =>
+                message.toLowerCase().includes(error)
+              )
+            ) {
+              return new AcpProviderUsageLimitError({
+                provider: adapter.provider,
+              });
+            }
+            return new AcpSessionCreateError({ cause });
+          },
+        }).pipe(
+          Effect.tap((response) =>
+            Effect.gen(function* () {
+              const sessionId = SessionId.makeUnsafe(response.sessionId);
+              const updatesQueue = yield* Queue.unbounded<
+                AcpSessionUpdate,
+                SessionQueueError
+              >();
+              sessionUpdatesMap.set(sessionId, updatesQueue);
+              yield* Effect.logInfo("ACP session created", { sessionId });
+              yield* Effect.logInfo(
+                `Resume this session: claude --resume ${sessionId}`
+              );
+
+              if (response.configOptions && response.configOptions.length > 0) {
+                const decoded = yield* decodeConfigOptions(
+                  response.configOptions
+                );
+                if (decoded.length > 0) {
+                  Queue.offerUnsafe(
+                    updatesQueue,
+                    new AcpConfigOptionUpdate({
+                      sessionUpdate: "config_option_update",
+                      configOptions: decoded,
+                    })
+                  );
+                  yield* Effect.logDebug("ACP config options emitted", {
+                    count: decoded.length,
+                  });
+                }
+              }
+            })
+          ),
+          Effect.map(({ sessionId }) => SessionId.makeUnsafe(sessionId))
+        );
+      });
+
+      const getQueueBySessionId = Effect.fn("AcpClient.getQueueBySessionId")(
+        function* (sessionId: SessionId) {
+          const existing = sessionUpdatesMap.get(sessionId);
+          if (!existing) {
+            return yield* Effect.die(
+              `Session ${sessionId} not initialized, did you forget to call createSession?`
+            );
+          }
+          return existing;
+        }
+      );
+
+      const stream = Effect.fn("AcpClient.stream")(function* ({
+        prompt,
+        sessionId: sessionIdOption,
+        cwd,
+        mcpEnv = [],
+        systemPrompt = Option.none(),
+        modelPreference,
+      }: {
+        sessionId: Option.Option<SessionId>;
+        prompt: string;
+        cwd: string;
+        mcpEnv?: ReadonlyArray<{ name: string; value: string }>;
+        systemPrompt?: Option.Option<string>;
+        modelPreference?: { configId: string; value: string };
+      }) {
+        const sessionId = Option.isSome(sessionIdOption)
+          ? sessionIdOption.value
+          : yield* createSession(cwd, mcpEnv, systemPrompt);
+
+        yield* Effect.logDebug("ACP stream starting", { sessionId });
+
+        if (modelPreference) {
+          yield* setConfigOption(
+            sessionId,
+            modelPreference.configId,
+            modelPreference.value
+          ).pipe(
+            Effect.tap(() =>
+              Effect.logInfo("Model preference applied", {
+                configId: modelPreference.configId,
+                value: modelPreference.value,
+              })
+            ),
+            Effect.tapErrorTag("AcpStreamError", (error) =>
+              Effect.logWarning("Failed to apply model preference", {
+                error: error.message,
+              })
+            ),
+            Effect.catchTag("AcpStreamError", () => Effect.void)
+          );
+        }
+
+        const updatesQueue = yield* getQueueBySessionId(sessionId);
+        const lastActivityAt = yield* Ref.make(Date.now());
+
+        const effectivePrompt =
+          adapter.provider !== "claude" && Option.isSome(systemPrompt)
+            ? `${systemPrompt.value}\n\n${prompt}`
+            : prompt;
+
+        yield* Effect.tryPromise({
+          try: () =>
+            connection.prompt({
+              sessionId,
+              prompt: [{ type: "text", text: effectivePrompt }],
+            }),
+          catch: (cause) => new AcpStreamError({ cause }),
+        }).pipe(
+          Effect.tap(() => Effect.logDebug("ACP prompt completed")),
+          Effect.tap(() => Queue.end(updatesQueue)),
+          FiberMap.run(streamFiberMap, sessionId, { startImmediately: true })
+        );
+
+        const checkInactivity = Effect.gen(function* () {
+          yield* Effect.sleep(
+            Duration.millis(ACP_STREAM_INACTIVITY_TIMEOUT_MS)
+          );
+          const lastActivity = yield* Ref.get(lastActivityAt);
+          const elapsed = Date.now() - lastActivity;
+          return elapsed >= ACP_STREAM_INACTIVITY_TIMEOUT_MS;
+        });
+        const inactivityWatchdog = Effect.gen(function* () {
+          const isStalled = yield* Effect.repeat(checkInactivity, {
+            while: (stalled) => !stalled,
+          });
+          if (isStalled) {
+            yield* Effect.logWarning("ACP stream inactivity timeout", {
+              sessionId,
+            });
+            yield* Queue.fail(
+              updatesQueue,
+              new AcpStreamError({
+                cause: `Agent produced no output for ${
+                  ACP_STREAM_INACTIVITY_TIMEOUT_MS / 1000
+                }s — the agent may be stalled`,
+              })
+            );
+          }
+        });
+        yield* inactivityWatchdog.pipe(Effect.forkScoped);
+
+        const isMeaningfulActivity = (update: AcpSessionUpdate): boolean =>
+          update.sessionUpdate === "agent_message_chunk" ||
+          update.sessionUpdate === "agent_thought_chunk" ||
+          update.sessionUpdate === "tool_call" ||
+          update.sessionUpdate === "tool_call_update";
+
+        return Stream.fromQueue(updatesQueue).pipe(
+          Stream.tap((update) =>
+            isMeaningfulActivity(update)
+              ? Ref.set(lastActivityAt, Date.now())
+              : Effect.void
+          )
+        );
+      },
+      Stream.unwrap);
+
+      const setConfigOption = Effect.fn("AcpClient.setConfigOption")(function* (
+        sessionId: SessionId,
+        configId: string,
+        value: string | boolean
+      ) {
+        yield* Effect.annotateCurrentSpan({ sessionId, configId });
+        const response = yield* Effect.tryPromise({
+          try: () =>
+            connection.setSessionConfigOption({
+              sessionId,
+              configId,
+              ...(typeof value === "boolean"
+                ? { type: "boolean" as const, value }
+                : { value }),
+            }),
+          catch: (cause) => new AcpStreamError({ cause }),
+        });
+        yield* Effect.logInfo("ACP config option set", { configId, value });
+        return response;
+      });
+
+      const fetchConfigOptions = Effect.fn("AcpClient.fetchConfigOptions")(
+        function* (cwd: string) {
+          const sessionId = yield* createSession(cwd);
+          const queue = sessionUpdatesMap.get(sessionId);
+          if (!queue) return [] as AcpConfigOption[];
+
+          const configOptions: AcpConfigOption[] = [];
+          let update = yield* Queue.poll(queue);
+          while (update._tag === "Some") {
+            if (update.value.sessionUpdate === "config_option_update") {
+              configOptions.push(...update.value.configOptions);
+            }
+            update = yield* Queue.poll(queue);
+          }
+
+          yield* Effect.logInfo("ACP config options fetched", {
+            sessionId,
+            count: configOptions.length,
+          });
+          return configOptions;
+        }
+      );
+
+      return {
+        createSession,
+        stream,
+        setConfigOption,
+        fetchConfigOptions,
+      } as const;
+    }),
+  }
+) {
+  static layer = Layer.effect(this)(this.make).pipe(
+    Layer.provide(NodeServices.layer)
+  );
   static layerCodex = this.layer.pipe(Layer.provide(AcpAdapter.layerCodex));
   static layerClaude = this.layer.pipe(Layer.provide(AcpAdapter.layerClaude));
   static layerCopilot = this.layer.pipe(Layer.provide(AcpAdapter.layerCopilot));
   static layerGemini = this.layer.pipe(Layer.provide(AcpAdapter.layerGemini));
   static layerCursor = this.layer.pipe(Layer.provide(AcpAdapter.layerCursor));
-  static layerOpencode = this.layer.pipe(Layer.provide(AcpAdapter.layerOpencode));
+  static layerOpencode = this.layer.pipe(
+    Layer.provide(AcpAdapter.layerOpencode)
+  );
   static layerDroid = this.layer.pipe(Layer.provide(AcpAdapter.layerDroid));
 }

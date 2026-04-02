@@ -2,7 +2,7 @@ import { Effect, identity, Layer, Option, ServiceMap, Array as Arr } from "effec
 import getDefaultBrowser from "default-browser";
 import { configByBundleId, configByDesktopFile } from "./browser-config";
 import { ListBrowsersError } from "./errors";
-import type { Browser } from "./types";
+import type { Browser } from "@expect/shared/models";
 
 export class Browsers extends ServiceMap.Service<Browsers>()("@cookies/Browsers", {
   make: Effect.gen(function* () {
@@ -15,7 +15,18 @@ export class Browsers extends ServiceMap.Service<Browsers>()("@cookies/Browsers"
 
     const list = Effect.forEach(sources, identity, {
       concurrency: "unbounded",
-    }).pipe(Effect.map(Arr.flatten), Effect.withSpan("Browsers.list"));
+    }).pipe(
+      Effect.map(Arr.flatten),
+      /** @note(rasmus): we filter out System Profile, because usually this one doesn't contain any cookies and arent actually used by users. */
+      Effect.map(
+        Arr.filter((browser) =>
+          browser._tag === "ChromiumBrowser" && browser.profileName === "System Profile"
+            ? false
+            : true,
+        ),
+      ),
+      Effect.withSpan("Browsers.list"),
+    );
 
     const defaultBrowser = Effect.fn("Browsers.defaultBrowser")(function* () {
       const result = yield* Effect.tryPromise({

@@ -1,6 +1,7 @@
 export { Updates } from "./updates";
 export { Executor, ExecutionError, type ExecuteOptions } from "./executor";
 export { Reporter } from "./reporter";
+export { OutputReporter } from "./output-reporter";
 export {
   AgentProvider,
   type ChangedFile,
@@ -44,3 +45,5 @@ export {
   type WatchDecision,
   type WatchOptions,
 } from "./watch";
+export { LiveViewer } from "./live-viewer";
+export { LiveViewerRpcsLive } from "./rpc/live-viewer.rpc.layer";

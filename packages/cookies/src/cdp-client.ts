@@ -21,7 +21,7 @@ import {
   ExtractionError,
   UnknownError,
 } from "./errors";
-import { Cookie } from "./types";
+import { Cookie } from "@expect/shared/models";
 import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 import { HttpClient } from "effect/unstable/http/HttpClient";
 import { HttpClientResponse } from "effect/unstable/http";
@@ -102,6 +102,8 @@ export class CdpClient extends ServiceMap.Service<CdpClient>()("@cookies/CdpClie
                 }),
               );
             }
+            console.log("DECODED: ");
+            console.log(decoded);
 
             if (decoded.result) {
               yield* Deferred.succeed(cookiesDeferred, decoded.result.cookies);

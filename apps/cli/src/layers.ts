@@ -1,30 +1,75 @@
 import { Layer, References } from "effect";
 import { DevTools } from "effect/unstable/devtools";
-import { Executor, FlowStorage, Git, Reporter, Updates, Watch } from "@expect/supervisor";
+import {
+  Executor,
+  FlowStorage,
+  Git,
+  LiveViewer,
+  OutputReporter,
+  Reporter,
+  Updates,
+  Watch,
+} from "@expect/supervisor";
+
 import { Agent, AgentBackend } from "@expect/agent";
 import { RrVideo } from "@expect/browser";
-import { Analytics, DebugFileLoggerLayer, Tracing } from "@expect/shared/observability";
+import {
+  Analytics,
+  DebugFileLoggerLayer,
+  Tracing,
+} from "@expect/shared/observability";
+import { CurrentPlanId, PlanId } from "@expect/shared/models";
+import {
+  layerLiveViewerRpcServer,
+  layerLiveViewerStaticServer,
+} from "./live-viewer-server";
+import { OutputReporterHooks } from "../../../packages/supervisor/src/output-reporter";
 
-export const layerCli = ({ verbose, agent }: { verbose: boolean; agent: AgentBackend }) => {
-  const gitLayer = Git.withRepoRoot(process.cwd());
+interface LayerCliOptions {
+  verbose: boolean;
+  agent: AgentBackend;
+  reporter?: "json" | "github-actions";
+  timeoutMs?: number;
+}
 
-  const executorLayer = Executor.layer.pipe(Layer.provide(gitLayer));
-  const watchLayer = Watch.layer.pipe(Layer.provide(executorLayer), Layer.provide(gitLayer));
+export const layerCli = ({
+  verbose,
+  agent,
+  reporter,
+  timeoutMs,
+}: LayerCliOptions) => {
+  const currentPlanId = Layer.succeed(
+    CurrentPlanId,
+    PlanId.makeUnsafe(crypto.randomUUID())
+  );
+
+  const outputReporterLayer =
+    reporter === "json"
+      ? OutputReporter.layerJson
+      : reporter === "github-actions"
+      ? OutputReporter.layerGitHubActions({ agent, timeoutMs })
+      : OutputReporter.layerStdoutNoop({ agent, timeoutMs });
 
   return Layer.mergeAll(
-    executorLayer,
+    Executor.layer,
     Reporter.layer,
     Updates.layer,
     FlowStorage.layer,
     DevTools.layer(),
-    gitLayer,
     Analytics.layerPostHog,
     RrVideo.layer,
-    watchLayer,
+    Watch.layer,
+    layerLiveViewerRpcServer,
+    layerLiveViewerStaticServer
   ).pipe(
-    Layer.provide(Agent.layerFor(agent ?? "claude")),
+    Layer.provideMerge(outputReporterLayer),
+    Layer.provideMerge(Agent.layerFor(agent ?? "claude")),
+    Layer.provideMerge(currentPlanId),
     Layer.provide(DebugFileLoggerLayer),
-    Layer.provide(Tracing.layerAxiom("expect-cli")),
-    Layer.provideMerge(Layer.succeed(References.MinimumLogLevel, verbose ? "All" : "Error")),
+    Layer.provide(Tracing.layerAxiom()),
+    Layer.provideMerge(Git.withRepoRoot(process.cwd())),
+    Layer.provideMerge(
+      Layer.succeed(References.MinimumLogLevel, verbose ? "All" : "Error")
+    )
   );
 };

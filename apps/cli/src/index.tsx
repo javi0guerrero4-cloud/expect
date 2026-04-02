@@ -48,6 +48,7 @@ interface CommanderOpts {
   timeout?: number;
   output?: OutputFormat;
   url?: string[];
+  reporter?: "json" | "github-actions";
 }
 
 // HACK: when adding or changing options/commands below, update the Options and Commands tables in README-new.md
@@ -70,6 +71,7 @@ const program = new Command()
   .option("--timeout <ms>", "execution timeout in milliseconds", parseInt)
   .option("--output <format>", "output format: text (default) or json")
   .option("-u, --url <urls...>", "base URL(s) for the dev server (skips port picker)")
+  .option("--reporter <type>", "reporter: json, github-actions")
   .option("--replay-host <url>", "website host for live replay viewer", "https://expect.dev")
   .addHelpText(
     "after",
@@ -89,7 +91,6 @@ const seedStores = (opts: CommanderOpts, changesFor: ChangesFor) => {
   usePreferencesStore.setState({
     verbose: opts.verbose ?? false,
     browserHeaded: opts.headed ?? false,
-    replayHost: opts.replayHost ?? "https://expect.dev",
   });
 
   if (opts.message) {
@@ -122,8 +123,7 @@ const runHeadlessForTarget = async (target: Target, opts: CommanderOpts) => {
     headed: ciMode ? false : (opts.headed ?? false),
     ci: ciMode,
     timeoutMs,
-    output: opts.output ?? "text",
-    baseUrl: opts.url?.join(", "),
+    reporter: opts.reporter,
   });
 };
 
@@ -240,7 +240,6 @@ program.action(async () => {
     usePreferencesStore.setState({
       verbose: opts.verbose ?? false,
       browserHeaded: opts.headed ?? false,
-      replayHost: opts.replayHost ?? "https://expect.dev",
     });
     await waitForHydration();
     const persistedAgent = usePreferencesStore.getState().agentBackend;
