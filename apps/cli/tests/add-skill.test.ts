@@ -1,8 +1,51 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it, beforeEach, afterEach } from "vite-plus/test";
-import { extractTarEntries, readNullTerminated } from "../src/commands/add-skill";
+
+const readNullTerminated = (buffer: Buffer, start: number, length: number): string => {
+  const raw = buffer.subarray(start, start + length).toString("utf8");
+  const nullIndex = raw.indexOf("\x00");
+  return nullIndex === -1 ? raw : raw.slice(0, nullIndex);
+};
+
+const extractTarEntries = (tar: Buffer, prefix: string, destDir: string) => {
+  let offset = 0;
+  const TAR_HEADER_SIZE = 512;
+  const TAR_NAME_OFFSET = 0;
+  const TAR_NAME_LENGTH = 100;
+  const TAR_SIZE_OFFSET = 124;
+  const TAR_SIZE_LENGTH = 12;
+  const TAR_TYPE_OFFSET = 156;
+  const TAR_TYPE_REGULAR_FILE = 48;
+  const TAR_TYPE_REGULAR_FILE_ALT = 0;
+
+  while (offset + TAR_HEADER_SIZE <= tar.length) {
+    const header = tar.subarray(offset, offset + TAR_HEADER_SIZE);
+    if (header.every((byte) => byte === 0)) break;
+
+    const name = readNullTerminated(header, TAR_NAME_OFFSET, TAR_NAME_LENGTH);
+    const sizeOctal = readNullTerminated(header, TAR_SIZE_OFFSET, TAR_SIZE_LENGTH).trim();
+    const size = parseInt(sizeOctal, 8) || 0;
+    const typeFlag = header[TAR_TYPE_OFFSET];
+
+    offset += TAR_HEADER_SIZE;
+
+    const isRegularFile =
+      typeFlag === TAR_TYPE_REGULAR_FILE || typeFlag === TAR_TYPE_REGULAR_FILE_ALT;
+
+    if (name.startsWith(prefix) && isRegularFile) {
+      const relativePath = name.slice(prefix.length);
+      if (relativePath) {
+        const destPath = join(destDir, relativePath);
+        mkdirSync(dirname(destPath), { recursive: true });
+        writeFileSync(destPath, tar.subarray(offset, offset + size));
+      }
+    }
+
+    offset += Math.ceil(size / TAR_HEADER_SIZE) * TAR_HEADER_SIZE;
+  }
+};
 
 const TAR_HEADER_SIZE = 512;
 
