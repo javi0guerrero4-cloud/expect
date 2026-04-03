@@ -25,7 +25,7 @@ type Context = string | Record<string, unknown>;
 type SetupFn = string | ((page: import("playwright").Page) => Promise<void>);
 type BrowserEngine = "chromium" | "firefox" | "webkit";
 type BrowserName = "chrome" | "firefox" | "safari" | "edge" | "brave" | "arc";
-type CookieInput = BrowserName | Cookie[];
+type CookieInput = true | BrowserName | BrowserName[] | Cookie[];
 type Test = string | { title: string; context?: Context };
 
 interface Cookie {
@@ -77,7 +77,7 @@ interface Expect {
   test(input: TestInput): TestRun;
   session(config: SessionConfig): Promise<ExpectSession>;
   withSession<T>(config: SessionConfig, fn: (session: ExpectSession) => Promise<T>): Promise<T>;
-  cookies(browser: BrowserName): Promise<Cookie[]>;
+  cookies(browser: true | BrowserName | BrowserName[]): Promise<Cookie[]>;
 }
 ```
 
@@ -342,14 +342,25 @@ await Expect.withSession({ url: "http://localhost:3000" }, async (session) => {
 Extracts cookies from a local browser profile. Returns a Playwright-compatible `Cookie[]` for composition via spread.
 
 ```ts
-const chrome = await Expect.cookies("chrome");
-const custom = [{ name: "api_token", value: "xyz", domain: ".example.com" }];
+// Auto-detect any available browser
+await Expect.test({ url: "/dashboard", cookies: true, tests: ["dashboard loads"] });
 
+// Specific browser
+await Expect.test({ url: "/dashboard", cookies: "chrome", tests: ["dashboard loads"] });
+
+// Multiple browsers merged
+await Expect.test({ url: "/dashboard", cookies: ["chrome", "safari"], tests: ["dashboard loads"] });
+
+// Compose extracted + custom
+const chrome = await Expect.cookies("chrome");
 await Expect.test({
   url: "/dashboard",
-  cookies: [...chrome, ...custom],
+  cookies: [...chrome, { name: "api_token", value: "xyz", domain: ".example.com" }],
   tests: ["dashboard loads with auth"],
 });
+
+// Auto-detect extraction
+const all = await Expect.cookies(true);
 ```
 
 ### `defineConfig(config): ExpectConfig`
@@ -604,7 +615,7 @@ await Expect.test({
 | `url`         | `string`                            | -            |
 | `page`        | `Page`                              | -            |
 | `context`     | `string \| object`                  | -            |
-| `cookies`     | `BrowserName \| Cookie[]`           | -            |
+| `cookies`     | `true \| BrowserName \| BrowserName[] \| Cookie[]` | -  |
 | `tests`       | `(string \| { title, context? })[]` | **required** |
 | `setup`       | `string \| (page) => Promise<void>` | -            |
 | `teardown`    | `string \| (page) => Promise<void>` | -            |
@@ -728,7 +739,11 @@ Config file is optional: `defineConfig({ baseUrl, cookies })` in `expect.config.
 ### Cookies
 
 - `Expect.cookies("chrome")` returns `Cookie[]`
+- `Expect.cookies(true)` auto-detects available browser and extracts
+- `Expect.cookies(["chrome", "safari"])` extracts from multiple, merges
+- `cookies: true` auto-detects and injects
 - `cookies: "chrome"` preset extracts and injects
+- `cookies: ["chrome", "safari"]` extracts from multiple, merges and injects
 - `cookies: Cookie[]` injects raw cookies
 - Spread composition works: `[...extracted, ...custom]`
 
