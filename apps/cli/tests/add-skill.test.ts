@@ -2,7 +2,10 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { describe, expect, it, beforeEach, afterEach } from "vite-plus/test";
-import { extractTarEntries, readNullTerminated } from "../src/commands/add-skill";
+import {
+  __testOnly_extractTarEntries as extractTarEntries,
+  __testOnly_readNullTerminated as readNullTerminated,
+} from "../src/commands/add-skill";
 
 const TAR_HEADER_SIZE = 512;
 
