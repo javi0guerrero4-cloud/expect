@@ -63,7 +63,7 @@
     "detect-terminal": "^2.0.0",
     "effect": "4.0.0-beta.35",
     "figures": "^6.1.0",
-    "hono": "^4.12.21",
+    "hono": "^4.12.34",
     "ink": "^6.0.0",
     "ink-link": "^5.0.0",
     "ink-spinner": "^5.0.0",
